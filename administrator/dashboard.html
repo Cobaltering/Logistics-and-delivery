@@ -65,7 +65,7 @@
         <section data-staff-panel="overview" class="staff-panel">
 
             <!-- Mga bilang (nilalagay ng staff.js) -->
-            <div id="stats" class="stats-grid"></div
+            <div id="stats" class="stats-grid"></div>
 
             <div class="panel">
                 <h2>Security reminders</h2>
@@ -94,6 +94,17 @@
                         <span class="sr-only">Search shipments</span>
                         <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
                     </label>
+<label class="search-field">
+    <span class="sr-only">Filter by status</span>
+    <select id="shipmentStatusFilter">
+        <option value="">All statuses</option>
+        <option>Pending</option>
+        <option>In Transit</option>
+        <option>Delivered</option>
+        <option>Cancelled</option>
+    </select>
+</label>
+<button class="btn small secondary" id="exportShipments" type="button">Export CSV</button>
                 </div>
 
                 <div class="table-wrap">
@@ -357,6 +368,16 @@
         <div id="trackingDetails"></div>
         <button class="btn secondary" id="closeTracking" type="button">Close</button>
     </dialog>
+
+   <!-- ================= POPUP: "CONFIRM DIALOG" ================= -->
+<dialog id="confirmDialog">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p id="confirmText" class="muted"></p>
+    <div class="dialog-actions">
+        <button class="btn secondary" id="confirmNo" type="button">Cancel</button>
+        <button class="btn" id="confirmYes" type="button">Confirm</button>
+    </div>
+</dialog>
 
 
     <!-- ================= MGA SCRIPT (huwag baguhin ang pagkakasunod-sunod) ================= -->
