@@ -684,3 +684,50 @@ document.getElementById('closeTracking').addEventListener('click', () => {
 
   syncTabindex();
 })();
+
+// ===== 13. Filter ng shipments, Export CSV, Confirm dialog =====
+
+// Filter ng shipments ayon sa status
+(function () {
+    const filter = document.getElementById('shipmentStatusFilter');
+    const tbody = document.getElementById('shipmentRows');
+    if (!filter || !tbody) return;
+
+    function applyFilter() {
+        const wanted = filter.value.trim().toLowerCase();
+        tbody.querySelectorAll('tr').forEach(tr => {
+            const status = (tr.children[2]?.textContent || '').trim().toLowerCase();
+            tr.hidden = wanted !== '' && !status.includes(wanted);
+        });
+    }
+
+    filter.addEventListener('change', applyFilter);
+    new MutationObserver(applyFilter).observe(tbody, { childList: true });
+})();
+
+// Export CSV
+document.getElementById('exportShipments')?.addEventListener('click', () => {
+    const rows = [...document.querySelectorAll('#shipmentRows tr')]
+        .filter(tr => !tr.hidden)
+        .map(tr => [...tr.children].slice(0, 4)
+            .map(td => `"${td.textContent.trim().replace(/"/g, '""')}"`)
+            .join(','));
+    const csv = ['Tracking,Recipient,Status,Booked', ...rows].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'shipments.csv';
+    a.click();
+});
+
+// Confirm dialog
+function confirmAction(title, text) {
+    return new Promise(resolve => {
+        const d = document.getElementById('confirmDialog');
+        if (!d) return resolve(true);
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmText').textContent = text;
+        d.showModal();
+        document.getElementById('confirmYes').onclick = () => { d.close(); resolve(true); };
+        document.getElementById('confirmNo').onclick = () => { d.close(); resolve(false); };
+    });
+}
