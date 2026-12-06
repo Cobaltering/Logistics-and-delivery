@@ -1029,7 +1029,6 @@ function renderPasswordResetRequests(requests, users) {
       <td>${formatDate(request.created_at)}</td>
       <td><div class="staff-reset-actions">
         <button class="btn small" data-action="reset-request" type="button">Reset</button>
-        <button class="btn small secondary" data-action="complete-reset" type="button">Already reset</button>
         <button class="btn small secondary" data-action="reject-reset" type="button">Dismiss</button>
       </div></td>
     </tr>`;
