@@ -13,8 +13,12 @@
 
 /* SIDEBAR */
 .rider-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
   width: 250px;
-  min-height: 100vh;
+  height: 100vh;
+  overflow-y: auto;
   background: #10283d;
   color: #fff;
   padding: 25px 18px;
@@ -22,14 +26,29 @@
 }
 
 .rider-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: 'Archivo', sans-serif;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   margin-bottom: 35px;
 }
 
-.rider-brand span {
-  color: #16b5b0;
+.rider-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 7px;
+  background: #087f91;
+  color: #fff;
+  font-size: 13px;
+}
+
+.rider-brand-name {
+  color: #fff;
 }
 
 .rider-nav-label {
@@ -43,7 +62,7 @@
 .rider-nav {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .rider-nav a {
@@ -62,11 +81,26 @@
   color: #fff;
 }
 
+.rider-nav a.active {
+  outline: 2px solid #ffc857;
+  outline-offset: 0;
+}
+
+.rider-main > .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
 /* MAIN CONTENT */
 .rider-main {
   flex: 1;
   min-width: 0;
-  padding: 28px;
+  padding: 0 28px 28px;
+}
+
+.rider-main > .topbar {
+  margin: 0 -28px 24px;
 }
 
 .rider-topbar {
@@ -94,8 +128,11 @@
   }
 
   .rider-sidebar {
+    position: static;
     width: 100%;
-    min-height: auto;
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
   }
 
   .rider-nav {
@@ -104,7 +141,11 @@
   }
 
   .rider-main {
-    padding: 18px;
+    padding: 0 18px 18px;
+  }
+
+  .rider-main > .topbar {
+    margin: 0 -18px 20px;
   }
 }
 
@@ -117,6 +158,10 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
   margin-bottom: 30px;
+}
+
+.rider-stats[hidden] {
+  display: none;
 }
 
 .rider-stat-card {
@@ -137,6 +182,50 @@
   color: #10283d;
   font-size: 30px;
   margin: 0;
+}
+
+.rider-view {
+  margin-top: 1.5rem;
+}
+
+.rider-view-heading {
+  margin-bottom: 1rem;
+}
+
+.rider-view-heading h2 {
+  margin-bottom: .35rem;
+}
+
+.rider-view-heading p {
+  margin: 0;
+}
+
+.rider-view #jobs {
+  display: grid;
+  gap: .75rem;
+}
+
+.rider-view #jobs .job {
+  margin: 0;
+}
+
+.rider-profile-grid {
+  margin-bottom: .5rem;
+}
+
+.rider-profile-list dt {
+  color: var(--slate);
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.rider-profile-list dd {
+  margin: .25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.rider-history-card .timeline {
+  margin-top: 1rem;
 }
 
 @media (max-width: 900px) {

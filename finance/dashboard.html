@@ -6,7 +6,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Finance - Logistics &amp; Delivery</title>
+  <title>Finance - DeLogistics</title>
 
   <!-- Font na gagamitin ng buong page -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
@@ -31,11 +31,12 @@
   <header class="topbar">
 
     <!-- Pangalan ng website. Pag pinindot, babalik sa home -->
-    <a class="brand" href="../index.html">Logistics &amp; Delivery</a>
+    <div class="topbar-title">
+      <h1 class="topbar-page-title">Payment management</h1>
+    </div>
 
     <div class="who">
-      <!-- Dito lalabas ang pangalan ng naka-login (galing sa JS) -->
-      <span id="userName"></span>
+      <span id="staffRoleLabel" class="staff-role"></span>
 
       <!-- Button para mag-logout -->
       <button class="btn small secondary" id="logoutBtn" type="button">Sign out</button>
@@ -53,7 +54,6 @@
 
       <div>
         <p class="eyebrow">FINANCE</p>
-        <h1>Payment management</h1>
         <p class="muted">Record and review shipment payments.</p>
       </div>
 
@@ -300,6 +300,7 @@
   <script src="../js/auth.js"></script>
 
   <!-- 4. Gumagana ng mga tab, table, at form -->
+  <script src="../js/dashboard-shell.js"></script>
   <script src="../js/staff.js"></script>
   <script src="../js/status-badges.js"></script>
 

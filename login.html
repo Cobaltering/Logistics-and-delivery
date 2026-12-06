@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign in - Logistics &amp; Delivery</title>
+    <title>Sign in - DeLogistics</title>
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
     <link rel="stylesheet" href="css/styles.css">
@@ -17,15 +17,16 @@
         <div class="auth-card">
 
             <!-- Pamagat -->
-            <div class="brand">Logistics &amp; Delivery</div>
+            <div class="brand">DeLogistics</div>
             <h1>Sign in</h1>
-            <p class="muted">Customers and staff use the same sign-in. You will be taken to your own dashboard.</p>
+
 
             <!-- Form ng login -->
             <form id="loginForm" novalidate>
 
-                <label for="email">Email</label>
-                <input id="email" type="email" autocomplete="username" required>
+                <!-- Hindi binago ang id para gumana pa rin ang login.js -->
+                <label for="email">Email or username</label>
+                <input id="email" type="text" autocomplete="username" placeholder="Enter your email or ID" required>
 
                 <label for="password">Password</label>
                 <input id="password" type="password" autocomplete="current-password" required>
@@ -38,8 +39,8 @@
             </form>
 
             <!-- Mga link -->
-            <p class="auth-links"><a href="reset-password.html">Forgot your password?</a></p>
-            <p class="auth-links">New customer? <a href="register.html">Create an account</a></p>
+            <p class="auth-links"><a href="reset-password.html">Forgot password?</a></p>
+            <p class="auth-links"><a href="register.html">Create an account</a></p>
 
         </div>
     </div>
@@ -48,6 +49,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="js/supabaseClient.js"></script>
     <script src="js/auth.js"></script>
+    <script src="js/auth-ui.js"></script>
     <script src="js/login.js"></script>
 
 </body>

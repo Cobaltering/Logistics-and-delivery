@@ -7,7 +7,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Dispatch center - Logistics &amp; Delivery</title>
+  <title>Dispatch center - DeLogistics</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/ui-fixes.css">
@@ -18,9 +18,11 @@
 
   <!-- ================= TOP BAR: logo, pangalan, Sign out ================= -->
   <header class="topbar">
-    <a class="brand" href="../index.html">Logistics &amp; Delivery</a>
+    <div class="topbar-title">
+      <h1 class="topbar-page-title">Dispatch center</h1>
+    </div>
     <div class="who">
-      <span id="userName"></span>
+      <span id="staffRoleLabel" class="staff-role"></span>
       <button class="btn small secondary" id="logoutBtn" type="button">Sign out</button>
     </div>
   </header>
@@ -31,7 +33,6 @@
     <section class="page-heading">
       <div>
         <p class="eyebrow">OPERATIONS</p>
-        <h1>Dispatch center</h1>
         <p class="muted">Coordinate assignments and keep shipment events up to date.</p>
       </div>
       <button class="btn secondary" id="refreshBtn" type="button">Refresh data</button>
@@ -178,6 +179,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="../js/supabaseClient.js"></script>
   <script src="../js/auth.js"></script>
+  <script src="../js/dashboard-shell.js"></script>
   <script src="../js/staff.js"></script>
   <script src="../js/status-badges.js"></script>
 

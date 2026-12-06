@@ -5,7 +5,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Create account - Logistics &amp; Delivery</title>
+  <title>Create account - DeLogistics</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -15,9 +15,8 @@
     <div class="auth-card">
 
       <!-- ================= PAMAGAT ================= -->
-      <div class="brand">Logistics &amp; Delivery</div>
-      <h1>Create a customer account</h1>
-      <p class="muted">Staff accounts are created by an administrator, not here.</p>
+      <div class="brand">DeLogistics</div>
+      <h1>Create an account</h1>
 
       <!-- ================= FORM 1: Pag-register ================= -->
       <form id="regForm" novalidate>
@@ -28,7 +27,7 @@
 
         <!-- Mobile number (09 + 9 na numero) -->
         <label for="contact_no">Mobile number</label>
-        <input id="contact_no" type="tel" autocomplete="tel" required placeholder="09171234567" pattern="09[0-9]{9}">
+        <input id="contact_no" type="tel" autocomplete="tel" required placeholder="(+63)" pattern="09[0-9]{9}">
 
         <!-- Address -->
         <label for="address">Address</label>
@@ -44,7 +43,7 @@
           aria-describedby="passwordRequirements">
 
         <!-- Listahan ng rules ng password (nagbabago habang nagta-type) -->
-        <div id="passwordRequirements" class="password-requirements">
+        <div id="passwordRequirements" class="password-requirements" hidden>
           <p class="muted">Password must contain:</p>
           <ul>
             <li data-password-rule="length"><span aria-hidden="true"></span>8 - 20 characters</li>
@@ -87,6 +86,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="js/supabaseClient.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/auth-ui.js"></script>
 
   <script>
     // ============ 1. MGA ELEMENT NA GAGAMITIN ============
@@ -105,8 +105,13 @@
 
     // ============ 2. HABANG NAGTA-TYPE NG PASSWORD ============
     // Ina-update ang listahan ng rules
+    passwordInput.addEventListener('focus', () => {
+      passwordRequirements.hidden = passwordProblem(passwordInput.value) === null;
+    });
+
     passwordInput.addEventListener('input', () => {
       updatePasswordRequirements(passwordInput.value, passwordRequirements);
+      passwordRequirements.hidden = passwordProblem(passwordInput.value) === null;
     });
 
 
@@ -130,7 +135,12 @@
       if (!/^09[0-9]{9}$/.test(data.contact_no)) return showMsg(msg, 'Enter a mobile number like 09171234567.', 'error');
 
       const pwProblem = passwordProblem(data.password);
-      if (pwProblem) return showMsg(msg, pwProblem, 'error');
+      if (pwProblem) {
+        passwordRequirements.hidden = false;
+        updatePasswordRequirements(data.password, passwordRequirements);
+        passwordInput.focus();
+        return showMsg(msg, pwProblem, 'error');
+      }
       if (data.password !== confirm) return showMsg(msg, 'Passwords do not match.', 'error');
 
       // Gawin ang account

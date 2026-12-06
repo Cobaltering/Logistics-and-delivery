@@ -32,7 +32,7 @@ function root() {
 
 // =====================================================
 // 3. KUNIN ANG USER NA NAKA-LOGIN
-// Ibabalik ang { user_id, full_name, email, role_name }
+// Ibabalik ang { user_id, full_name, email, role_name, must_change }
 // o null kung hindi naka-login / hindi active ang account.
 // =====================================================
 async function getProfile() {
@@ -42,12 +42,21 @@ async function getProfile() {
   const session = sessionData.session;
   if (!session) return null;
 
-  // Kunin ang row ng user sa users table
-  const { data, error } = await sb
+  // Kunin ang row ng user sa users table (kasama ang must_change_password)
+  let { data, error } = await sb
     .from('users')
-    .select('user_id, full_name, email, status, roles(role_name)')
+    .select('user_id, full_name, email, status, must_change_password, roles(role_name)')
     .eq('user_id', session.user.id)
     .single();
+
+  // Kung wala pa ang column (hindi pa napatakbo ang SQL 07), gamitin ang luma para hindi ma-lock out ang lahat
+  if (error) {
+    ({ data, error } = await sb
+      .from('users')
+      .select('user_id, full_name, email, status, roles(role_name)')
+      .eq('user_id', session.user.id)
+      .single());
+  }
   if (error || !data) return null;
 
   // Bawal pumasok ang inactive o locked na account
@@ -57,10 +66,11 @@ async function getProfile() {
   }
 
   return {
-    user_id:   data.user_id,
-    full_name: data.full_name,
-    email:     data.email,
-    role_name: data.roles.role_name
+    user_id:     data.user_id,
+    full_name:   data.full_name,
+    email:       data.email,
+    role_name:   data.roles.role_name,
+    must_change: data.must_change_password === true
   };
 }
 
@@ -69,15 +79,22 @@ async function getProfile() {
 // 4. PAGE GUARD (BANTAY NG PAGE)
 // Ilagay sa taas ng bawat protektadong page:
 //    const me = await requireRole(['Customer']);
-// Hindi naka-login -> login page
-// Maling role      -> sarili nilang dashboard
-// Tama             -> ipapakita ang page at ibabalik ang user
+// Hindi naka-login        -> login page
+// Kailangang magpalit ng password -> change-password page
+// Maling role             -> sarili nilang dashboard
+// Tama                    -> ipapakita ang page at ibabalik ang user
 // =====================================================
 async function requireRole(allowedRoles) {
   const me = await getProfile();
 
   if (!me) {
     location.replace(root() + 'login.html');
+    return null;
+  }
+
+  // Bagong account o na-reset ang password: pumili muna ng sariling password
+  if (me.must_change) {
+    location.replace(root() + 'change-password.html');
     return null;
   }
 
@@ -93,10 +110,22 @@ async function requireRole(allowedRoles) {
 
 // =====================================================
 // 5. LOGIN
+// Customer: email ang tina-type.
+// Staff: Employee ID (hal. DSP-001) ang tina-type.
 // Ibabalik ang { ok: true, role } o { ok: false, message }
 // =====================================================
-async function loginUser(email, password) {
-  const { error } = await sb.auth.signInWithPassword({ email, password });
+
+// Domain ng panloob na "email" ng staff. DAPAT kapareho ng nasa create-staff function.
+const STAFF_EMAIL_DOMAIN = 'staff.example.com';
+
+// Kapag may "@" = email ng customer. Kung wala = Employee ID ng staff.
+function loginEmailFor(identifier) {
+  const value = identifier.trim();
+  return value.includes('@') ? value : value.toLowerCase() + '@' + STAFF_EMAIL_DOMAIN;
+}
+
+async function loginUser(identifier, password) {
+  const { error } = await sb.auth.signInWithPassword({ email: loginEmailFor(identifier), password });
   if (error) {
     return { ok: false, message: 'Incorrect email or password.' };
   }
@@ -173,7 +202,7 @@ function startResendCooldown(button, label, seconds = 60) {
 
 
 // =====================================================
-// 9. MGA RULE NG PASSWORD
+// 9. MGA RULE NG PASSWORD (8 hanggang 20 characters)
 // =====================================================
 
 // Sinusuri ang bawat rule. Ibabalik ang true/false sa bawat isa.

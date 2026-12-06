@@ -5,17 +5,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My shipments - Logistics &amp; Delivery</title>
+  <title>My shipments - DeLogistics</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="../css/styles.css">
 </head>
 
 <!-- "guarded" = nakatago ang page hanggang makumpirmang Customer ang user -->
-<body class="guarded" data-root="../">
+<body class="guarded customer-page" data-root="../">
 
   <!-- ================= TOP BAR: pangalan at Sign out ================= -->
   <header class="topbar">
-    <div class="brand">Logistics &amp; Delivery</div>
+    <div class="topbar-title">
+      <h1 id="customerPageTitle" class="topbar-page-title">My shipments</h1>
+    </div>
     <div class="who">
       <span id="userName"></span>
       <button class="btn small secondary" id="logoutBtn" type="button">Sign out</button>
@@ -27,6 +29,7 @@
     <button role="tab" aria-selected="true"  data-tab="list">My shipments</button>
     <button role="tab" aria-selected="false" data-tab="new">New shipment</button>
     <button role="tab" aria-selected="false" data-tab="updates">Updates &amp; help</button>
+    <button role="tab" aria-selected="false" data-tab="profile">My Profile</button>
   </nav>
 
   <main>
@@ -80,7 +83,7 @@
             </div>
             <div>
               <label for="recipient_contact">Recipient mobile</label>
-              <input id="recipient_contact" type="tel" required placeholder="09171234567" pattern="09[0-9]{9}">
+              <input id="recipient_contact" type="tel" required placeholder="(+63)" pattern="09[0-9]{9}">
             </div>
           </div>
 
@@ -161,12 +164,34 @@
       </div>
     </section>
 
+    <section id="tab-profile" hidden>
+      <div class="panel">
+        <h2>My profile</h2>
+        <p class="muted">You can change your name. Your login email stays the same.</p>
+
+        <form id="customerProfileForm" class="form-grid" novalidate>
+          <div>
+            <label for="customerFullName">Full name</label>
+            <input id="customerFullName" maxlength="100" autocomplete="name" required>
+          </div>
+          <div class="form-wide profile-details">
+            <div><span>Login email</span><output id="customerLoginId"></output></div>
+          </div>
+          <div class="form-wide">
+            <button class="btn" id="saveCustomerProfile" type="submit">Save name</button>
+            <p id="customerProfileMsg" class="msg" role="status" aria-live="polite" hidden></p>
+          </div>
+        </form>
+      </div>
+    </section>
+
   </main>
 
   <!-- ================= MGA SCRIPT (huwag baguhin ang ayos) ================= -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="../js/supabaseClient.js"></script>
   <script src="../js/auth.js"></script>
+  <script src="../js/dashboard-shell.js"></script>
 
   <script>
     /* =====================================================================
@@ -197,6 +222,8 @@
       // Ipakita ang pangalan at ihanda ang Sign out
       document.getElementById('userName').textContent = me.full_name;
       document.getElementById('logoutBtn').addEventListener('click', logoutUser);
+      document.getElementById('customerFullName').value = me.full_name;
+      document.getElementById('customerLoginId').textContent = me.email;
 
       // Hanapin ang customer ID
       const { data } = await sb.from('customers').select('customer_id').eq('user_id', me.user_id).single();
@@ -221,7 +248,34 @@
         document.getElementById('tab-list').hidden    = button.dataset.tab !== 'list';
         document.getElementById('tab-new').hidden     = button.dataset.tab !== 'new';
         document.getElementById('tab-updates').hidden = button.dataset.tab !== 'updates';
+        document.getElementById('tab-profile').hidden = button.dataset.tab !== 'profile';
+        document.getElementById('customerPageTitle').textContent = button.textContent.trim();
       });
+    });
+
+    document.getElementById('customerProfileForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const fullName = document.getElementById('customerFullName').value.trim();
+      const button = document.getElementById('saveCustomerProfile');
+      const message = document.getElementById('customerProfileMsg');
+
+      if (!fullName || fullName.length > 100) {
+        return showMsg(message, 'Enter a name between 1 and 100 characters.', 'error');
+      }
+
+      button.disabled = true;
+      try {
+        const { error } = await sb.rpc('update_own_full_name', { p_full_name: fullName });
+        if (error) return showMsg(message, 'Could not update your name: ' + error.message, 'error');
+
+        me.full_name = fullName;
+        document.getElementById('userName').textContent = fullName;
+        showMsg(message, 'Your name has been updated.', 'ok');
+      } catch {
+        showMsg(message, 'Could not update your name. Please try again.', 'error');
+      } finally {
+        button.disabled = false;
+      }
     });
 
 

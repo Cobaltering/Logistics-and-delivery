@@ -6,7 +6,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My deliveries - Logistics &amp; Delivery</title>
+  <title>My deliveries - DeLogistics</title>
 
   <!-- Font na gagamitin ng buong page -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
@@ -18,13 +18,14 @@
 
 
 <!-- Nakatago ang page hangga't hindi kumpirmadong Delivery Rider ang user -->
-<body class="guarded" data-root="../">
+<body class="guarded rider-page" data-root="../">
 
 <div class="rider-layout">
 
   <aside class="rider-sidebar">
     <div class="rider-brand">
-      Logistics <span>&</span> Delivery
+      <span class="rider-brand-mark">DL</span>
+      <span class="rider-brand-name">DeLogistics</span>
     </div>
 
     <p class="rider-nav-label">MAIN MENU</p>
@@ -49,32 +50,28 @@
 
   <div class="rider-main">
 
-    <div class="rider-topbar">
-      <div>
-        <h1>Rider Dashboard</h1>
-        <p class="rider-welcome-text">
-          Manage and monitor your deliveries.
-        </p>
-      </div>
-    </div>
-
-
   <!-- ============================================= -->
   <!-- HEADER (taas ng page)                         -->
   <!-- ============================================= -->
   <header class="topbar">
-
-    <div class="brand">Logistics &amp; Delivery &middot; Rider</div>
+    <div class="topbar-title">
+      <h1 class="topbar-page-title">Rider Dashboard</h1>
+    </div>
 
     <div class="who">
-      <!-- Dito lalabas ang pangalan ng naka-login (galing sa JS) -->
-      <span id="userName"></span>
+      <span class="staff-role">Delivery Rider</span>
 
       <!-- Button para mag-logout -->
       <button class="btn small secondary" id="logoutBtn" type="button">Sign out</button>
     </div>
 
   </header>
+
+    <div class="rider-topbar">
+      <div>
+        <p class="rider-welcome-text">Manage and monitor your deliveries.</p>
+      </div>
+    </div>
 
 
   <main>
@@ -103,17 +100,16 @@
 
 </section>
 
-    <h2>My assigned deliveries</h2>
-    <p class="muted">You only see shipments a dispatcher assigned to you.</p>
+    <section class="rider-view" aria-live="polite">
+      <header class="rider-view-heading">
+        <h2 id="riderViewTitle">Dashboard</h2>
+        <p id="riderViewDescription" class="muted">Your delivery summary.</p>
+      </header>
 
-    <!-- Mensahe sa taas (success o error) -->
-    <p id="pageMsg" class="msg" hidden></p>
-
-    <!-- Dito ilalagay ng JS ang mga card ng delivery (tingnan ang loadJobs sa baba) -->
-    <div id="jobs"></div>
-
-    <!-- Lalabas lang kapag walang delivery na naka-assign -->
-    <p id="emptyJobs" class="muted" hidden>No deliveries assigned right now.</p>
+      <p id="pageMsg" class="msg" hidden></p>
+      <div id="jobs"></div>
+      <p id="emptyJobs" class="muted" hidden></p>
+    </section>
 
   </main>
 
@@ -169,6 +165,7 @@
 
   <!-- 3. Login at pag-check ng role -->
   <script src="../js/auth.js"></script>
+  <script src="../js/dashboard-shell.js"></script>
 
 
   <!-- ============================================= -->
@@ -187,6 +184,8 @@
 
     // Ang padala na kino-confirm na delivered (nilalagay pag pinindot ang "Delivered")
     let deliverTarget = null;
+    let riderJobs = [];
+    let riderNavLinks = [];
 
     // Listahan ng pwedeng pindutin na button, depende sa kasalukuyang status.
     // Halimbawa: kung 'Created' ang status, 'Picked Up' lang ang pwedeng sunod.
@@ -213,8 +212,11 @@
       // Kapag hindi rider, hihinto dito
       if (!me) return;
 
-      document.getElementById('userName').textContent = me.full_name;
       document.getElementById('logoutBtn').addEventListener('click', logoutUser);
+
+      riderNavLinks = [...document.querySelectorAll('.rider-nav a')];
+      window.addEventListener('hashchange', renderRiderView);
+      renderRiderView();
 
       loadJobs();
 
@@ -239,13 +241,9 @@
       }
 
       // Kunin lang ang mga padala (shipments) sa data
-      const jobs = data.map(d => d.shipments).filter(Boolean);
-updateRiderStats(jobs);
-      // Itago ang "No deliveries" kapag may delivery
-      document.getElementById('emptyJobs').hidden = jobs.length > 0;
-
-      // Gumawa ng card para sa bawat delivery at ilagay sa page
-      document.getElementById('jobs').innerHTML = jobs.map(makeJobCard).join('');
+      riderJobs = data.map(d => d.shipments).filter(Boolean);
+      updateRiderStats(riderJobs);
+      await renderRiderView();
     }
  function updateRiderStats(jobs) {
   const pending = jobs.filter(s =>
@@ -269,6 +267,177 @@ updateRiderStats(jobs);
   document.getElementById('completedCount').textContent = completed;
   document.getElementById('failedCount').textContent = failed;
 }
+
+    async function renderRiderView() {
+      const views = {
+        overview: {
+          title: 'Dashboard',
+          description: 'Your delivery summary and next active deliveries.',
+          showStats: true
+        },
+        jobs: { title: 'My Deliveries', description: 'All shipments assigned to you.' },
+        pending: { title: 'Pending Deliveries', description: 'Shipments waiting for pickup.', statuses: ['Created'] },
+        ongoing: { title: 'Ongoing Deliveries', description: 'Shipments currently in progress.', statuses: ['Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery'] },
+        completed: { title: 'Completed Deliveries', description: 'Shipments successfully delivered.', statuses: ['Delivered'] },
+        failed: { title: 'Failed Deliveries', description: 'Failed, lost, or flagged shipments.', statuses: ['Failed Delivery', 'Lost', 'Suspicious'] },
+        history: { title: 'Delivery History', description: 'Tracking events for your assigned shipments.', kind: 'history' },
+        notifications: { title: 'Notifications', description: 'Recent updates for your account.', kind: 'notifications' },
+        profile: { title: 'My Profile', description: 'Your signed-in account details.', kind: 'profile' }
+      };
+
+      const requestedView = location.hash.slice(1) || 'overview';
+      const viewName = views[requestedView] ? requestedView : 'overview';
+      const view = views[viewName];
+      const stats = document.getElementById('overview');
+      const viewContent = document.getElementById('jobs');
+      const emptyState = document.getElementById('emptyJobs');
+
+      riderNavLinks.forEach(link => link.classList.toggle('active', link.hash === `#${viewName}`));
+      stats.hidden = !view.showStats;
+      document.getElementById('riderViewTitle').textContent = view.title;
+      document.getElementById('riderViewDescription').textContent = view.description;
+      showMsg(document.getElementById('pageMsg'), '', '');
+      viewContent.innerHTML = '';
+      emptyState.hidden = true;
+
+      if (view.kind === 'notifications') return renderRiderNotifications(viewContent, emptyState);
+      if (view.kind === 'history') return renderRiderHistory(viewContent, emptyState);
+      if (view.kind === 'profile') return renderRiderProfile(viewContent);
+
+      let visibleJobs = riderJobs;
+      if (view.statuses) visibleJobs = riderJobs.filter(job => view.statuses.includes(job.status));
+      if (viewName === 'overview') {
+        visibleJobs = riderJobs
+          .filter(job => !['Delivered', 'Failed Delivery', 'Lost', 'Suspicious'].includes(job.status))
+          .slice(0, 3);
+      }
+
+      if (!visibleJobs.length) {
+        emptyState.textContent = viewName === 'overview'
+          ? 'No active deliveries right now.'
+          : 'No deliveries in this view.';
+        emptyState.hidden = false;
+        return;
+      }
+
+      viewContent.innerHTML = visibleJobs.map(makeJobCard).join('');
+    }
+
+    async function renderRiderHistory(container, emptyState) {
+      if (!riderJobs.length) {
+        emptyState.textContent = 'No delivery history yet.';
+        emptyState.hidden = false;
+        return;
+      }
+
+      const shipmentIds = riderJobs.map(job => job.shipment_id);
+      const { data: events, error } = await sb
+        .from('tracking_events')
+        .select('shipment_id, status, location, notes, created_at')
+        .in('shipment_id', shipmentIds)
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        showMsg(document.getElementById('pageMsg'), 'Could not load delivery history.', 'error');
+        return;
+      }
+
+      const eventsByShipment = new Map();
+      (events || []).forEach(event => {
+        const group = eventsByShipment.get(event.shipment_id) || [];
+        group.push(event);
+        eventsByShipment.set(event.shipment_id, group);
+      });
+
+      container.innerHTML = riderJobs.map(job => `
+        <article class="job rider-history-card">
+          <div class="row" style="justify-content:space-between">
+            <h3>${esc(job.tracking_no)}</h3>
+            ${statusPill(job.status)}
+          </div>
+          ${renderTimeline(eventsByShipment.get(job.shipment_id) || [])}
+        </article>
+      `).join('');
+    }
+
+    async function renderRiderNotifications(container, emptyState) {
+      const { data: notifications, error } = await sb
+        .from('notifications')
+        .select('message, created_at')
+        .eq('user_id', me.user_id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) {
+        showMsg(document.getElementById('pageMsg'), 'Could not load notifications.', 'error');
+        return;
+      }
+      if (!notifications?.length) {
+        emptyState.textContent = 'No notifications yet.';
+        emptyState.hidden = false;
+        return;
+      }
+
+      container.innerHTML = notifications.map(item => `
+        <article class="notification-item">
+          <strong>${esc(item.message)}</strong>
+          <span class="muted">${formatDate(item.created_at)}</span>
+        </article>
+      `).join('');
+    }
+
+    function renderRiderProfile(container) {
+      container.innerHTML = `
+        <form id="riderProfileForm" class="rider-profile-form" novalidate>
+          <div class="profile-details rider-profile-grid">
+            <div>
+              <label for="riderFullName">Full name</label>
+              <input id="riderFullName" value="${esc(me.full_name)}" maxlength="100" autocomplete="name" required>
+            </div>
+            <div>
+              <span>Employee ID</span>
+              <output>${esc(me.email.split('@')[0].toUpperCase())}</output>
+            </div>
+            <div>
+              <span>Role</span>
+              <output>${esc(me.role_name)}</output>
+            </div>
+            <div>
+              <span>Login email</span>
+              <output>${esc(me.email)}</output>
+            </div>
+          </div>
+          <button class="btn" id="saveRiderProfile" type="submit">Save name</button>
+          <p id="riderProfileMsg" class="msg" role="status" aria-live="polite" hidden></p>
+        </form>
+      `;
+
+      container.querySelector('#riderProfileForm').addEventListener('submit', saveRiderName);
+    }
+
+    async function saveRiderName(event) {
+      event.preventDefault();
+      const fullName = document.getElementById('riderFullName').value.trim();
+      const button = document.getElementById('saveRiderProfile');
+      const message = document.getElementById('riderProfileMsg');
+
+      if (!fullName || fullName.length > 100) {
+        return showMsg(message, 'Enter a name between 1 and 100 characters.', 'error');
+      }
+
+      button.disabled = true;
+      try {
+        const { error } = await sb.rpc('update_own_full_name', { p_full_name: fullName });
+        if (error) return showMsg(message, 'Could not update your name: ' + error.message, 'error');
+
+        me.full_name = fullName;
+        showMsg(message, 'Your name has been updated.', 'ok');
+      } catch {
+        showMsg(message, 'Could not update your name. Please try again.', 'error');
+      } finally {
+        button.disabled = false;
+      }
+    }
 
     /* =========================================================
        4. GUMAWA NG ISANG CARD NG DELIVERY
