@@ -1,3 +1,5 @@
+<!-- ================ Customer Dashboard =================== -->
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -8,6 +10,13 @@
   <title>My shipments - DeLogistics</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="../css/styles.css">
+  <style>
+    /* Breakdown ng shipping fee */
+    .fee-lines { list-style: none; margin: .75rem 0; padding: 0; }
+    .fee-lines li { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; border-bottom: 1px solid rgba(128,128,128,.25); }
+    .fee-lines li small { opacity: .7; margin-left: .25rem; }
+    .fee-lines li.fee-total { font-weight: 700; border-bottom: 0; }
+  </style>
 </head>
 
 <!-- "guarded" = nakatago ang page hanggang makumpirmang Customer ang user -->
@@ -40,7 +49,7 @@
       <!-- Table ng mga shipment -->
       <div class="panel">
         <h2>My shipments</h2>
-        <p class="muted">Select a shipment to see its tracking history.</p>
+        <p class="muted">Select a shipment to see its full details and tracking history.</p>
         <p id="shipmentLoadMsg" class="msg" hidden></p>
 
         <div class="table-wrap">
@@ -50,7 +59,9 @@
                 <th>Tracking no.</th>
                 <th>Recipient</th>
                 <th>Status</th>
+                <th>Total fee</th>
                 <th>Booked</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="shipmentRows"></tbody>
@@ -61,16 +72,16 @@
         <p id="emptyList" class="muted" hidden>No shipments yet. Open "New shipment" to book your first one.</p>
       </div>
 
-      <!-- Tracking history (lalabas kapag may pinindot na row) -->
+      <!-- Detalye at tracking (lalabas kapag may pinindot na row) -->
       <div class="panel" id="trackPanel" hidden>
-        <h2 id="trackTitle"></h2>
         <div id="trackBody"></div>
       </div>
     </section>
 
     <!-- ================= TAB 2: MAG-BOOK NG BAGONG SHIPMENT ================= -->
     <section id="tab-new" hidden>
-      <div class="panel">
+
+      <div class="panel" id="bookingPanel">
         <h2>New shipment</h2>
 
         <form id="shipForm" novalidate>
@@ -83,7 +94,7 @@
             </div>
             <div>
               <label for="recipient_contact">Recipient mobile</label>
-              <input id="recipient_contact" type="tel" required placeholder="(+63)" pattern="09[0-9]{9}">
+              <input id="recipient_contact" type="tel" required placeholder="09XX-XXX-XXXX" pattern="09[0-9]{9}">
             </div>
           </div>
 
@@ -94,6 +105,11 @@
           <label for="delivery_address">Delivery address</label>
           <textarea id="delivery_address" required maxlength="250"></textarea>
 
+          <label for="delivery_zone">Delivery area</label>
+          <select id="delivery_zone" required>
+            <option value="">Loading areas...</option>
+          </select>
+
           <!-- Tungkol sa package -->
           <h3 style="margin-top:1.25rem">Package</h3>
 
@@ -102,20 +118,36 @@
 
           <div class="grid-2">
             <div>
-              <label for="pkg_weight">Weight (kg)</label>
-              <input id="pkg_weight" type="number" min="0.1" max="100" step="0.1" required>
+              <label for="pkg_qty">Number of boxes</label>
+              <input id="pkg_qty" type="number" min="1" max="50" step="1" value="1" required>
             </div>
             <div>
-              <label for="pkg_value">Declared value (PHP)</label>
-              <input id="pkg_value" type="number" min="0" step="0.01" value="0">
+              <label for="pkg_weight">Total weight (kg)</label>
+              <input id="pkg_weight" type="number" min="0.1" max="100" step="0.1" required>
             </div>
           </div>
+
+          <!-- Bayad: COD lang -->
+          <h3 style="margin-top:1.25rem">Payment</h3>
+          <p>Cash on delivery (COD).</p>
+
+          <!-- Shipping fee (kinukuha sa database, kaya laging tama) -->
+          <div class="fee-box" aria-live="polite">
+            <div><span>Total fee</span><strong id="feeAmount">—</strong></div>
+            <ul class="fee-lines" id="feeLines" hidden></ul>
+            <p class="muted" id="feeNote">Enter the weight, number of boxes, and delivery area to see your fee.</p>
+          </div>
+          <p class="muted">Shipping: ₱80 base (includes the first kg and one box), plus ₱25 for each additional kg and ₱20 for each additional box. The delivery fee depends on the delivery area.</p>
 
           <!-- Button at message -->
           <button class="btn full" id="shipBtn" type="submit">Book shipment</button>
           <p id="shipMsg" class="msg" hidden></p>
         </form>
       </div>
+
+      <!-- Lalabas pagkatapos mag-book: detalye ng nagawang shipment -->
+      <div class="panel" id="bookingResult" hidden></div>
+
     </section>
 
     <!-- ================= TAB 3: UPDATES AT COMPLAINTS ================= -->
@@ -164,6 +196,7 @@
       </div>
     </section>
 
+    <!-- ================= TAB 4: PROFILE ================= -->
     <section id="tab-profile" hidden>
       <div class="panel">
         <h2>My profile</h2>
@@ -187,6 +220,24 @@
 
   </main>
 
+  <!-- ================= POP-UP: I-CANCEL ANG SHIPMENT ================= -->
+  <dialog id="cancelDlg">
+    <form id="cancelForm" method="dialog" novalidate>
+      <h3>Cancel this shipment?</h3>
+      <p class="muted" id="cancelFor"></p>
+      <p>This cannot be undone. You will not be charged for a cancelled shipment.</p>
+
+      <label for="cancelReason">Reason (optional)</label>
+      <textarea id="cancelReason" maxlength="200"></textarea>
+
+      <div class="row" style="margin-top:1rem">
+        <button class="btn danger" type="submit" id="cancelConfirm">Yes, cancel shipment</button>
+        <button class="btn secondary" type="button" id="cancelKeep">Keep shipment</button>
+      </div>
+      <p id="cancelMsg" class="msg" hidden></p>
+    </form>
+  </dialog>
+
   <!-- ================= MGA SCRIPT (huwag baguhin ang ayos) ================= -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="../js/supabaseClient.js"></script>
@@ -195,22 +246,62 @@
 
   <script>
     /* =====================================================================
-       DASHBOARD NG CUSTOMER
+       DASHBOARD NG CUSTOMER (COD lang ang bayad)
 
        MGA BAHAGI:
-       1. MGA VARIABLE
+       1. MGA VARIABLE AT TULONG
        2. SIMULA
        3. PAGLIPAT NG TAB
        4. LISTAHAN NG SHIPMENTS
-       5. TRACKING HISTORY
-       6. MAG-BOOK NG SHIPMENT
-       7. UPDATES AT COMPLAINTS
+       5. DETALYE AT TRACKING
+       6. I-CANCEL ANG SHIPMENT
+       7. MAG-BOOK NG SHIPMENT (kasama ang shipping fee)
+       8. UPDATES AT COMPLAINTS
+       9. PROFILE
        ===================================================================== */
 
 
-    /* ===== 1. MGA VARIABLE ===== */
-    let me = null;           // impormasyon ng nakalogin
-    let customerId = null;   // ID ng customer (kailangan sa pag-save)
+    /* ===== 1. MGA VARIABLE AT TULONG ===== */
+    let me = null;             // impormasyon ng nakalogin
+    let customerId = null;     // ID ng customer (kailangan sa pag-save)
+    let shipmentsById = {};    // shipment_id -> shipment (kasama ang package at bayad)
+    let selectedId = null;     // shipment na nakabukas sa detalye
+    let cancelTarget = null;   // shipment na kino-cancel
+    let zonesById = {};        // zone_id -> { name, fee } (delivery areas)
+
+    const $ = id => document.getElementById(id);
+
+    // Halimbawa: ₱1,500.00
+    const peso = value => '₱' + Number(value).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+
+    // Pangalan ng status na makikita ng customer
+    const CUSTOMER_STATUS = {
+      'Created':          'Pending pickup',
+      'Picked Up':        'Picked up',
+      'In Transit':       'In transit',
+      'At Warehouse':     'At warehouse',
+      'Out for Delivery': 'Out for delivery',
+      'Delivered':        'Delivered',
+      'Failed Delivery':  'Delivery failed',
+      'Cancelled':        'Cancelled',
+      'Lost':             'Reported lost',
+      'Suspicious':       'Under review'
+    };
+    const label = status => CUSTOMER_STATUS[status] || status;
+
+    // Badge ng status (ang kulay ay galing sa totoong status)
+    const pill = status =>
+      `<span class="pill st-${String(status).toLowerCase().replace(/\s+/g, '-')}">${esc(label(status))}</span>`;
+
+    // Mga hakbang ng padala (para sa progress)
+    const STAGES = [
+      ['Created',          'Pending pickup'],
+      ['Picked Up',        'Picked up'],
+      ['In Transit',       'In transit'],
+      ['At Warehouse',     'At warehouse'],
+      ['Out for Delivery', 'Out for delivery'],
+      ['Delivered',        'Delivered']
+    ];
 
 
     /* ===== 2. SIMULA (tumatakbo pagbukas ng page) ===== */
@@ -220,119 +311,149 @@
       if (!me) return;
 
       // Ipakita ang pangalan at ihanda ang Sign out
-      document.getElementById('userName').textContent = me.full_name;
-      document.getElementById('logoutBtn').addEventListener('click', logoutUser);
-      document.getElementById('customerFullName').value = me.full_name;
-      document.getElementById('customerLoginId').textContent = me.email;
+      $('userName').textContent = me.full_name;
+      $('logoutBtn').addEventListener('click', logoutUser);
+      $('customerFullName').value = me.full_name;
+      $('customerLoginId').textContent = me.email;
 
       // Hanapin ang customer ID
       const { data } = await sb.from('customers').select('customer_id').eq('user_id', me.user_id).single();
       customerId = data?.customer_id;
 
       if (!customerId) {
-        showMsg(document.getElementById('shipmentLoadMsg'), 'Could not load your customer profile. Contact an administrator.', 'error');
+        showMsg($('shipmentLoadMsg'), 'Could not load your customer profile. Contact an administrator.', 'error');
         return;
       }
 
+      loadZones();
       loadShipments();
     })();
 
 
     /* ===== 3. PAGLIPAT NG TAB ===== */
-    document.querySelectorAll('.tabs button').forEach(button => {
-      button.addEventListener('click', () => {
-        // Ang pinindot na tab ang "selected"
-        document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b === button));
-
-        // Ipakita lang ang section ng napiling tab
-        document.getElementById('tab-list').hidden    = button.dataset.tab !== 'list';
-        document.getElementById('tab-new').hidden     = button.dataset.tab !== 'new';
-        document.getElementById('tab-updates').hidden = button.dataset.tab !== 'updates';
-        document.getElementById('tab-profile').hidden = button.dataset.tab !== 'profile';
-        document.getElementById('customerPageTitle').textContent = button.textContent.trim();
+    function showTab(name) {
+      document.querySelectorAll('.tabs button').forEach(button => {
+        button.setAttribute('aria-selected', String(button.dataset.tab === name));
       });
+      ['list', 'new', 'updates', 'profile'].forEach(tab => {
+        $('tab-' + tab).hidden = tab !== name;
+      });
+      $('customerPageTitle').textContent = document.querySelector(`.tabs button[data-tab="${name}"]`).textContent.trim();
+
+      // Kapag binuksan ang "Updates & help", kunin ulit ang data
+      if (name === 'updates') loadCustomerUpdates();
+    }
+
+    document.querySelectorAll('.tabs button').forEach(button => {
+      button.addEventListener('click', () => showTab(button.dataset.tab));
     });
 
-    document.getElementById('customerProfileForm').addEventListener('submit', async event => {
-      event.preventDefault();
-      const fullName = document.getElementById('customerFullName').value.trim();
-      const button = document.getElementById('saveCustomerProfile');
-      const message = document.getElementById('customerProfileMsg');
 
-      if (!fullName || fullName.length > 100) {
-        return showMsg(message, 'Enter a name between 1 and 100 characters.', 'error');
+    // Kunin ang mga delivery area at ilagay sa dropdown
+    async function loadZones() {
+      const select = $('delivery_zone');
+      const { data, error } = await sb
+        .from('delivery_zones')
+        .select('zone_id, name, fee')
+        .eq('is_active', true)
+        .order('sort_order');
+
+      if (error) {
+        select.innerHTML = '<option value="">Could not load delivery areas</option>';
+        return;
       }
 
-      button.disabled = true;
-      try {
-        const { error } = await sb.rpc('update_own_full_name', { p_full_name: fullName });
-        if (error) return showMsg(message, 'Could not update your name: ' + error.message, 'error');
-
-        me.full_name = fullName;
-        document.getElementById('userName').textContent = fullName;
-        showMsg(message, 'Your name has been updated.', 'ok');
-      } catch {
-        showMsg(message, 'Could not update your name. Please try again.', 'error');
-      } finally {
-        button.disabled = false;
-      }
-    });
+      const zones = data || [];
+      zonesById = Object.fromEntries(zones.map(z => [z.zone_id, z]));
+      select.innerHTML = '<option value="">Select delivery area</option>' + zones
+        .map(z => `<option value="${esc(z.zone_id)}">${esc(z.name)} — ${peso(z.fee)}</option>`)
+        .join('');
+    }
 
 
     /* ===== 4. LISTAHAN NG SHIPMENTS ===== */
+    const SHIPMENT_FIELDS = 'shipment_id, tracking_no, recipient_name, recipient_contact, pickup_address, delivery_address, status, created_at';
+
     // Kunin at ipakita ang mga shipment ng customer
     // (kusa nang naka-filter ng database, sa kanya lang)
     async function loadShipments() {
-      const message = document.getElementById('shipmentLoadMsg');
-      const tbody = document.getElementById('shipmentRows');
+      const message = $('shipmentLoadMsg');
+      const tbody = $('shipmentRows');
 
-      const { data, error } = await sb
+      let { data, error } = await sb
         .from('shipments')
-        .select('shipment_id, tracking_no, recipient_name, status, created_at')
+        .select(SHIPMENT_FIELDS + ', delivery_zone, packages(description, weight_kg, quantity), payments(amount, delivery_fee, method, status)')
         .order('created_at', { ascending: false });
+
+      // Kung wala pa ang "quantity" (hindi pa napatakbo ang SQL 08), gamitin ang luma para hindi mawala ang listahan
+      if (error) {
+        ({ data, error } = await sb
+          .from('shipments')
+          .select(SHIPMENT_FIELDS + ', packages(description, weight_kg), payments(amount, method, status)')
+          .order('created_at', { ascending: false }));
+      }
 
       if (error) {
         tbody.innerHTML = '';
         return showMsg(message, 'Could not load your shipments: ' + error.message, 'error');
       }
 
-      showMsg(message, '', '');
       const shipments = data || [];
+      shipmentsById = Object.fromEntries(shipments.map(s => [s.shipment_id, s]));
 
       // Ipakita ang "walang laman" kung wala
-      document.getElementById('emptyList').hidden = shipments.length > 0;
+      $('emptyList').hidden = shipments.length > 0;
 
-      // Row ng bawat shipment
-      tbody.innerHTML = shipments.map(s => `
-        <tr class="clickable" data-id="${esc(s.shipment_id)}" data-track="${esc(s.tracking_no)}" tabindex="0">
+      // Row ng bawat shipment. May "Cancel" lang kung hindi pa napi-pickup.
+      tbody.innerHTML = shipments.map(s => {
+        const payment = s.payments?.[0];
+        const cancelButton = s.status === 'Created'
+          ? `<button class="btn small danger" type="button" data-cancel="${esc(s.shipment_id)}">Cancel</button>`
+          : '';
+        return `
+        <tr class="clickable" data-id="${esc(s.shipment_id)}" tabindex="0">
           <td>${esc(s.tracking_no)}</td>
           <td>${esc(s.recipient_name)}</td>
-          <td>${statusPill(s.status)}</td>
+          <td>${pill(s.status)}</td>
+          <td>${payment ? peso(payment.amount) : '—'}</td>
           <td>${formatDate(s.created_at)}</td>
-        </tr>`).join('');
-
-      // Pag pinindot (o Enter) ang row, ipakita ang tracking
-      tbody.querySelectorAll('tr').forEach(row => {
-        row.addEventListener('click', () => showTracking(row.dataset.id, row.dataset.track));
-        row.addEventListener('keydown', e => {
-          if (e.key === 'Enter') showTracking(row.dataset.id, row.dataset.track);
-        });
-      });
+          <td>${cancelButton}</td>
+        </tr>`;
+      }).join('');
 
       // Ilagay din ang mga shipment sa dropdown ng complaint form
       populateComplaintShipments(shipments);
+
+      // Kung may nakabukas na detalye, i-refresh (hal. pagkatapos mag-cancel)
+      if (selectedId && shipmentsById[selectedId]) showTracking(selectedId, false);
     }
 
+    // Isang listener para sa lahat ng row: "Cancel" button o buksan ang detalye
+    $('shipmentRows').addEventListener('click', event => {
+      const cancelButton = event.target.closest('button[data-cancel]');
+      if (cancelButton) return openCancelDialog(cancelButton.dataset.cancel);
 
-    /* ===== 5. TRACKING HISTORY ===== */
-    // Ipakita ang tracking history ng piniling shipment
-    async function showTracking(shipmentId, trackingNo) {
-      const panel = document.getElementById('trackPanel');
-      const body = document.getElementById('trackBody');
+      const row = event.target.closest('tr[data-id]');
+      if (row) showTracking(row.dataset.id);
+    });
 
-      panel.hidden = false;
-      document.getElementById('trackTitle').textContent = 'Tracking ' + trackingNo;
-      body.innerHTML = '<p class="muted">Loading...</p>';
+    $('shipmentRows').addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      const row = event.target.closest('tr[data-id]');
+      if (row) showTracking(row.dataset.id);
+    });
+
+
+    /* ===== 5. DETALYE AT TRACKING ===== */
+
+    // Ipakita ang buong detalye at tracking history ng piniling shipment
+    async function showTracking(shipmentId, scroll = true) {
+      const shipment = shipmentsById[shipmentId];
+      if (!shipment) return;
+
+      selectedId = shipmentId;
+      $('trackPanel').hidden = false;
+      $('trackBody').innerHTML = '<p class="muted">Loading...</p>';
 
       const { data, error } = await sb
         .from('tracking_events')
@@ -340,23 +461,249 @@
         .eq('shipment_id', shipmentId)
         .order('created_at', { ascending: true });
 
-      body.innerHTML = error
-        ? '<p class="msg error">Could not load tracking.</p>'
-        : renderTimeline(data);
+      $('trackBody').innerHTML = renderDetails(shipment, error ? null : (data || []));
 
-      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (scroll) $('trackPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Ang "Cancel shipment" button sa loob ng detalye
+    $('trackBody').addEventListener('click', event => {
+      const cancelButton = event.target.closest('button[data-cancel]');
+      if (cancelButton) openCancelDialog(cancelButton.dataset.cancel);
+    });
+
+    // Mga kahon ng impormasyon (pickup, delivery, package, bayad)
+    function summaryGrid(s) {
+      const pkg = s.packages?.[0];
+      const payment = s.payments?.[0];
+
+      const packageText = pkg
+        ? `${esc(pkg.description)}<br><span class="muted">${pkg.quantity || 1} box${(pkg.quantity || 1) > 1 ? 'es' : ''} · ${esc(pkg.weight_kg)} kg</span>`
+        : '—';
+      // COD lang ang bayad, kaya laging "Cash on delivery (COD)"
+      // payment.amount ay kabuuan na: shipping fee + delivery fee
+      const deliveryFee = Number(payment?.delivery_fee || 0);
+      const paymentText = payment
+        ? `Cash on delivery (COD)<br>
+           ${deliveryFee > 0 ? `<span class="muted">Shipping ${peso(Number(payment.amount) - deliveryFee)} + Delivery ${peso(deliveryFee)}</span><br>` : ''}
+           <strong>Total ${peso(payment.amount)}</strong> <span class="muted">· ${esc(payment.status)}</span>`
+        : '—';
+
+      return `<div class="summary-grid">
+        <div><span>Recipient</span>${esc(s.recipient_name)}<br><span class="muted">${esc(s.recipient_contact)}</span></div>
+        <div><span>Pickup address</span>${esc(s.pickup_address)}</div>
+        <div><span>Delivery address</span>${esc(s.delivery_address)}${s.delivery_zone ? `<br><span class="muted">Area: ${esc(s.delivery_zone)}</span>` : ''}</div>
+        <div><span>Package</span>${packageText}</div>
+        <div><span>Payment</span>${paymentText}</div>
+        <div><span>Booked</span>${formatDate(s.created_at)}</div>
+      </div>`;
+    }
+
+    // Progress: Pending pickup -> Picked up -> In transit -> At warehouse -> Out for delivery -> Delivered
+    function renderStepper(status, events) {
+      const latest = {};
+      events.forEach(event => { latest[event.status] = event.created_at; });   // pinakabago ang mananaig
+
+      const current = status === 'Failed Delivery' ? 'Out for Delivery' : status;
+      const currentIndex = STAGES.findIndex(stage => stage[0] === current);
+
+      return '<ol class="stepper">' + STAGES.map(([key, name], index) => {
+        let state = 'todo';
+        if (index < currentIndex) state = 'done';
+        else if (index === currentIndex) state = status === 'Delivered' ? 'done' : 'current';
+
+        const time = latest[key] ? formatDate(latest[key]) : '';
+        return `<li class="step ${state}">
+          <span class="dot">${state === 'done' ? '✓' : ''}</span>
+          <strong>${esc(name)}</strong>
+          <small>${time}</small>
+        </li>`;
+      }).join('') + '</ol>';
+    }
+
+    // Lahat ng nangyari sa padala (pinakaluma ang una, pinakabago ang may dilaw)
+    function renderEventLog(events) {
+      if (!events.length) return '<p class="muted">No tracking events yet.</p>';
+
+      return '<ol class="timeline">' + events.map(event => `
+        <li>
+          <div class="tl-head">
+            <strong>${esc(label(event.status))}</strong>
+            <span class="muted">${formatDate(event.created_at)}</span>
+          </div>
+          ${event.location ? `<p>📍 ${esc(event.location)}</p>` : ''}
+          ${event.notes ? `<p>${esc(event.notes)}</p>` : ''}
+        </li>`).join('') + '</ol>';
+    }
+
+    // Mensahe sa ibabaw ng progress, depende sa status
+    function statusNotice(s, events) {
+      const lastOf = status => [...events].reverse().find(event => event.status === status);
+
+      if (s.status === 'Created') {
+        return '<div class="notice-box">Waiting for a rider to pick up your package. You can still cancel until it is picked up.</div>';
+      }
+      if (s.status === 'Cancelled') {
+        const cancelled = lastOf('Cancelled');
+        return `<div class="notice-box muted-box">This shipment was cancelled${cancelled ? ' on ' + formatDate(cancelled.created_at) : ''}. You will not be charged.</div>`;
+      }
+      if (s.status === 'Failed Delivery') {
+        return '<div class="notice-box warn-box">The delivery attempt did not go through. We will try to deliver again.</div>';
+      }
+      if (s.status === 'Lost') {
+        return '<div class="notice-box warn-box">This shipment was reported lost. Our team is investigating. You can contact us in "Updates &amp; help".</div>';
+      }
+      if (s.status === 'Suspicious') {
+        return '<div class="notice-box warn-box">This shipment is under review by our team. You can contact us in "Updates &amp; help".</div>';
+      }
+      return '';
+    }
+
+    // Ang buong detalye ng shipment
+    function renderDetails(s, events) {
+      const eventList = events || [];
+      const canCancel = s.status === 'Created';
+
+      return `
+        <div class="detail-head">
+          <div>
+            <span class="muted">Tracking number</span>
+            <h2>${esc(s.tracking_no)}</h2>
+          </div>
+          ${pill(s.status)}
+        </div>
+
+        ${events === null ? '<p class="msg error">Could not load tracking history.</p>' : ''}
+        ${statusNotice(s, eventList)}
+        ${s.status === 'Cancelled' ? '' : renderStepper(s.status, eventList)}
+        ${summaryGrid(s)}
+        ${canCancel ? `<p><button class="btn danger" type="button" data-cancel="${esc(s.shipment_id)}">Cancel shipment</button></p>` : ''}
+
+        <h3 style="margin-top:1.5rem">Tracking history</h3>
+        ${renderEventLog(eventList)}`;
     }
 
 
-    /* ===== 6. MAG-BOOK NG SHIPMENT ===== */
-    document.getElementById('shipForm').addEventListener('submit', async (e) => {
+    /* ===== 6. I-CANCEL ANG SHIPMENT ===== */
+    function openCancelDialog(shipmentId) {
+      const shipment = shipmentsById[shipmentId];
+      if (!shipment) return;
+
+      cancelTarget = shipmentId;
+      $('cancelFor').textContent = 'Shipment ' + shipment.tracking_no;
+      $('cancelForm').reset();
+      $('cancelMsg').hidden = true;
+      $('cancelDlg').showModal();
+    }
+
+    $('cancelKeep').addEventListener('click', () => $('cancelDlg').close());
+
+    $('cancelForm').addEventListener('submit', async event => {
+      event.preventDefault();
+
+      const button = $('cancelConfirm');
+      button.disabled = true;   // iwas double-click
+
+      // Ang database ang magsisiguro: sarili mong shipment lang at bago pa ma-pickup
+      const { error } = await sb.rpc('cancel_shipment', {
+        p_shipment_id: cancelTarget,
+        p_reason: $('cancelReason').value.trim() || null
+      });
+      button.disabled = false;
+
+      if (error) return showMsg($('cancelMsg'), 'Could not cancel: ' + error.message, 'error');
+
+      $('cancelDlg').close();
+      showMsg($('shipmentLoadMsg'), 'Shipment cancelled.', 'ok');
+      await loadShipments();
+    });
+
+
+    /* ===== 7. MAG-BOOK NG SHIPMENT ===== */
+
+    // ----- Shipping fee: ang database ang nagkukwenta (para iisa lang ang formula) -----
+    let feeRequest = 0;
+    let feeTimer = null;
+
+    function scheduleFeePreview() {
+      clearTimeout(feeTimer);
+      feeTimer = setTimeout(updateFeePreview, 300);
+    }
+
+    // Isang linya ng breakdown: pangalan sa kaliwa, halaga sa kanan
+    const feeLine = (text, amount, strong) =>
+      `<li${strong ? ' class="fee-total"' : ''}><span>${text}</span><span>${peso(amount)}</span></li>`;
+
+    function clearFeePreview(note) {
+      $('feeAmount').textContent = '—';
+      $('feeLines').hidden = true;
+      $('feeLines').innerHTML = '';
+      $('feeNote').textContent = note;
+    }
+
+    async function updateFeePreview() {
+      const weight = parseFloat($('pkg_weight').value);
+      const quantity = parseInt($('pkg_qty').value, 10);
+      const zone = zonesById[$('delivery_zone').value];
+
+      if (!(weight > 0) || !(quantity >= 1)) {
+        return clearFeePreview('Enter the weight, number of boxes, and delivery area to see your fee.');
+      }
+
+      const ticket = ++feeRequest;
+      const { data, error } = await sb.rpc('quote_shipping_breakdown', { p_weight_kg: weight, p_quantity: quantity });
+      if (ticket !== feeRequest) return;   // may mas bago nang hiling
+
+      const f = data?.[0];
+      if (error || !f) {
+        return clearFeePreview('Could not compute the fee right now. You will see the final fee after booking.');
+      }
+
+      // Ang presyo bawat dagdag ay kinukuha sa resulta ng database (hindi naka-hardcode dito)
+      const perKg = f.extra_kg > 0 ? Number(f.extra_kg_fee) / f.extra_kg : 0;
+      const perBox = f.extra_boxes > 0 ? Number(f.extra_box_fee) / f.extra_boxes : 0;
+
+      let lines = feeLine('Base fee <small>(first 1 kg and 1 box)</small>', f.base_fee);
+      if (f.extra_kg > 0) {
+        lines += feeLine(`Additional weight <small>(${f.extra_kg} kg × ${peso(perKg)})</small>`, f.extra_kg_fee);
+      }
+      if (f.extra_boxes > 0) {
+        lines += feeLine(`Additional boxes <small>(${f.extra_boxes} × ${peso(perBox)})</small>`, f.extra_box_fee);
+      }
+
+      const rounding = weight !== f.billed_kg
+        ? `Weight is rounded up to ${f.billed_kg} kg for billing. `
+        : '';
+
+      if (zone) {
+        const total = Number(f.total) + Number(zone.fee);
+        lines += feeLine(`Delivery fee <small>(${esc(zone.name)})</small>`, zone.fee);
+        lines += feeLine('Total', total, true);
+        $('feeAmount').textContent = peso(total);
+        $('feeNote').textContent = `${rounding}Pay ${peso(total)} in cash to the rider when your package is delivered.`;
+      } else {
+        lines += feeLine('Shipping subtotal', f.total, true);
+        $('feeAmount').textContent = '—';
+        $('feeNote').textContent = `${rounding}Select a delivery area to add the delivery fee and see your total.`;
+      }
+
+      $('feeLines').innerHTML = lines;
+      $('feeLines').hidden = false;
+    }
+
+    $('pkg_weight').addEventListener('input', scheduleFeePreview);
+    $('pkg_qty').addEventListener('input', scheduleFeePreview);
+    $('delivery_zone').addEventListener('change', updateFeePreview);
+
+    // ----- Pag-submit ng booking -----
+    $('shipForm').addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const msg = document.getElementById('shipMsg');
-      const btn = document.getElementById('shipBtn');
+      const msg = $('shipMsg');
+      const btn = $('shipBtn');
 
       // Maikling paraan para kunin ang laman ng input
-      const v = id => document.getElementById(id).value.trim();
+      const v = id => $(id).value.trim();
 
       // I-check kung kumpleto at tama
       if (!v('recipient_name') || !v('pickup_address') || !v('delivery_address') || !v('pkg_desc')) {
@@ -365,21 +712,42 @@
       if (!/^09[0-9]{9}$/.test(v('recipient_contact'))) {
         return showMsg(msg, 'Enter the recipient mobile like 09171234567.', 'error');
       }
+      if (!zonesById[$('delivery_zone').value]) {
+        return showMsg(msg, 'Select a delivery area.', 'error');
+      }
+      const quantity = parseInt(v('pkg_qty'), 10);
+      if (!(quantity >= 1 && quantity <= 50)) {
+        return showMsg(msg, 'Number of boxes must be between 1 and 50.', 'error');
+      }
       const weight = parseFloat(v('pkg_weight'));
-      if (!(weight > 0)) {
-        return showMsg(msg, 'Weight must be greater than 0.', 'error');
+      if (!(weight > 0 && weight <= 100)) {
+        return showMsg(msg, 'Weight must be between 0.1 and 100 kg.', 'error');
       }
 
-      // I-save sa database (isang function ang gumagawa ng shipment at package)
+      // Itabi ang laman ng form para sa detalyeng ipapakita pagkatapos
+      const booking = {
+        recipient_name: v('recipient_name'),
+        recipient_contact: v('recipient_contact'),
+        pickup_address: v('pickup_address'),
+        delivery_address: v('delivery_address'),
+        delivery_zone_id: $('delivery_zone').value,
+        delivery_zone: zonesById[$('delivery_zone').value].name,
+        description: v('pkg_desc'),
+        quantity,
+        weight
+      };
+
+      // I-save sa database (isang function ang gumagawa ng shipment, package, at COD payment)
       btn.disabled = true;
       const { data, error } = await sb.rpc('create_shipment_with_package', {
-        p_recipient_name: v('recipient_name'),
-        p_recipient_contact: v('recipient_contact'),
-        p_pickup_address: v('pickup_address'),
-        p_delivery_address: v('delivery_address'),
-        p_package_description: v('pkg_desc'),
+        p_recipient_name: booking.recipient_name,
+        p_recipient_contact: booking.recipient_contact,
+        p_pickup_address: booking.pickup_address,
+        p_delivery_address: booking.delivery_address,
+        p_package_description: booking.description,
         p_package_weight_kg: weight,
-        p_package_declared_value: parseFloat(v('pkg_value')) || 0
+        p_package_quantity: quantity,
+        p_delivery_zone_id: booking.delivery_zone_id
       });
       btn.disabled = false;
 
@@ -390,20 +758,100 @@
         return showMsg(msg, 'Shipment booking returned no tracking details. Please refresh and check your shipments.', 'error');
       }
 
-      // Success: ipakita ang tracking number, linisin ang form, i-refresh ang listahan
-      showMsg(msg, 'Shipment booked. Your tracking number is ' + ship.tracking_no + '.', 'ok');
+      // Success: ipakita ang detalye ng nagawang shipment, linisin ang form, i-refresh ang listahan
+      showMsg(msg, '', '');
+      showBookingResult({ ...booking, shipment_id: ship.shipment_id, tracking_no: ship.tracking_no, shipping_fee: ship.shipping_fee, delivery_fee: ship.delivery_fee, total_fee: ship.total_fee });
       e.target.reset();
+      $('pkg_qty').value = 1;
+      updateFeePreview();
       loadShipments();
     });
 
+    // Detalye ng bagong shipment (tracking number, status, at bayad)
+    function showBookingResult(b) {
+      $('bookingPanel').hidden = true;
 
-    /* ===== 7. UPDATES AT COMPLAINTS ===== */
+      const box = $('bookingResult');
+      box.hidden = false;
+      box.innerHTML = `
+        <div class="result-head">
+          <span class="result-check" aria-hidden="true">✓</span>
+          <div>
+            <h2>Shipment booked</h2>
+            <p class="muted">Keep your tracking number to follow your package.</p>
+          </div>
+        </div>
+
+        <div class="tracking-box">
+          <div>
+            <span class="muted">Tracking number</span>
+            <strong>${esc(b.tracking_no)}</strong>
+          </div>
+          ${pill('Created')}
+          <button class="btn small secondary" type="button" data-copy="${esc(b.tracking_no)}">Copy</button>
+        </div>
+
+        <div class="summary-grid">
+          <div><span>Recipient</span>${esc(b.recipient_name)}<br><span class="muted">${esc(b.recipient_contact)}</span></div>
+          <div><span>Pickup address</span>${esc(b.pickup_address)}</div>
+          <div><span>Delivery address</span>${esc(b.delivery_address)}<br><span class="muted">Area: ${esc(b.delivery_zone)}</span></div>
+          <div><span>Package</span>${esc(b.description)}<br><span class="muted">${b.quantity} box${b.quantity > 1 ? 'es' : ''} · ${esc(b.weight)} kg</span></div>
+          <div><span>Payment</span>Cash on delivery (COD)<br><span class="muted">Shipping ${peso(b.shipping_fee)} + Delivery ${peso(b.delivery_fee)}</span><br><strong>Total ${peso(b.total_fee)}</strong> <span class="muted">· pay the rider on delivery</span></div>
+          <div><span>Status</span>Pending pickup<br><span class="muted">A rider will pick it up soon</span></div>
+        </div>
+
+        <div class="row" style="margin-top:1.25rem">
+          <button class="btn" type="button" data-result="view" data-id="${esc(b.shipment_id)}">View tracking</button>
+          <button class="btn secondary" type="button" data-result="again">Book another shipment</button>
+        </div>`;
+    }
+
+    $('bookingResult').addEventListener('click', async event => {
+      const copyButton = event.target.closest('button[data-copy]');
+      if (copyButton) {
+        try {
+          await navigator.clipboard.writeText(copyButton.dataset.copy);
+          copyButton.textContent = 'Copied';
+        } catch {
+          copyButton.textContent = 'Press Ctrl+C';
+        }
+        return;
+      }
+
+      const resultButton = event.target.closest('button[data-result]');
+      if (!resultButton) return;
+
+      if (resultButton.dataset.result === 'again') {
+        $('bookingResult').hidden = true;
+        $('bookingPanel').hidden = false;
+        return;
+      }
+
+      // "View tracking": pumunta sa listahan at buksan ang detalye
+      if (!shipmentsById[resultButton.dataset.id]) await loadShipments();
+      showTab('list');
+      showTracking(resultButton.dataset.id);
+    });
+
+    // Kapag binuksan ulit ang "New shipment" tab, ipakita ang form kung tapos nang tingnan ang resulta
+    document.querySelector('.tabs button[data-tab="new"]').addEventListener('click', () => {
+      if (!$('bookingResult').hidden) return;   // nandoon pa ang resulta, huwag galawin
+      $('bookingPanel').hidden = false;
+    });
+
+
+    /* ===== 8. UPDATES AT COMPLAINTS ===== */
 
     // Ilagay ang mga shipment ng customer sa dropdown ng complaint form
     function populateComplaintShipments(shipments) {
-      document.getElementById('complaintShipment').innerHTML = shipments
+      $('complaintShipment').innerHTML = shipments
         .map(s => `<option value="${esc(s.shipment_id)}">${esc(s.tracking_no)} — ${esc(s.recipient_name)}</option>`)
         .join('');
+    }
+
+    // "Shipment X status updated to Created." -> "... to Pending pickup."
+    function prettyMessage(text) {
+      return String(text).replace(/ to ([A-Za-z ]+)\.$/, (match, status) => ' to ' + label(status.trim()) + '.');
     }
 
     // Kunin ang mga notification at complaints ng customer
@@ -420,7 +868,7 @@
 
       // ----- Mga notification -----
       const notifications = notificationResult.data || [];
-      const notificationList = document.getElementById('notificationList');
+      const notificationList = $('notificationList');
 
       if (notificationResult.error) {
         notificationList.innerHTML = '<p class="msg error">Could not load notifications.</p>';
@@ -429,7 +877,7 @@
       } else {
         notificationList.innerHTML = notifications.map(item => `
           <article class="notification-item">
-            <strong>${esc(item.message)}</strong>
+            <strong>${esc(prettyMessage(item.message))}</strong>
             <span class="muted">${formatDate(item.created_at)}</span>
           </article>`).join('');
       }
@@ -437,7 +885,7 @@
       // ----- Mga complaint -----
       const complaints = complaintResult.data || [];
 
-      document.getElementById('complaintRows').innerHTML = complaintResult.error
+      $('complaintRows').innerHTML = complaintResult.error
         ? ''
         : complaints.map(item => `<tr>
             <td>${esc(item.shipments?.tracking_no || '—')}</td>
@@ -446,18 +894,18 @@
             <td>${formatDate(item.created_at)}</td>
           </tr>`).join('');
 
-      document.getElementById('emptyComplaints').hidden = !!complaintResult.error || complaints.length > 0;
+      $('emptyComplaints').hidden = !!complaintResult.error || complaints.length > 0;
     }
 
     // Pag-submit ng complaint form
-    document.getElementById('complaintForm').addEventListener('submit', async event => {
+    $('complaintForm').addEventListener('submit', async event => {
       event.preventDefault();
 
-      const message = document.getElementById('complaintMsg');
-      const button = document.getElementById('complaintBtn');
-      const shipmentId = document.getElementById('complaintShipment').value;
-      const subject = document.getElementById('complaintSubject').value.trim();
-      const description = document.getElementById('complaintDescription').value.trim();
+      const message = $('complaintMsg');
+      const button = $('complaintBtn');
+      const shipmentId = $('complaintShipment').value;
+      const subject = $('complaintSubject').value.trim();
+      const description = $('complaintDescription').value.trim();
 
       if (!shipmentId || !subject || !description) {
         return showMsg(message, 'Select a shipment and complete both complaint fields.', 'error');
@@ -479,8 +927,32 @@
       await loadCustomerUpdates();
     });
 
-    // Kapag binuksan ang tab na "Updates & help", kunin ulit ang data
-    document.querySelector('[data-tab="updates"]').addEventListener('click', loadCustomerUpdates);
+
+    /* ===== 9. PROFILE ===== */
+    $('customerProfileForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const fullName = $('customerFullName').value.trim();
+      const button = $('saveCustomerProfile');
+      const message = $('customerProfileMsg');
+
+      if (!fullName || fullName.length > 100) {
+        return showMsg(message, 'Enter a name between 1 and 100 characters.', 'error');
+      }
+
+      button.disabled = true;
+      try {
+        const { error } = await sb.rpc('update_own_full_name', { p_full_name: fullName });
+        if (error) return showMsg(message, 'Could not update your name: ' + error.message, 'error');
+
+        me.full_name = fullName;
+        $('userName').textContent = fullName;
+        showMsg(message, 'Your name has been updated.', 'ok');
+      } catch {
+        showMsg(message, 'Could not update your name. Please try again.', 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
   </script>
 </body>
 </html>

@@ -1548,3 +1548,262 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+
+/* =====================================================
+   12. CUSTOMER: bayad, fee, detalye, at progress
+   ===================================================== */
+
+/* Pulang button (cancel, report) */
+.btn.danger {
+  background: var(--danger);
+}
+
+.btn.danger:hover {
+  background: #8f1d17;
+}
+
+/* Status na Cancelled */
+.st-cancelled {
+  background: #e8eef4;
+  color: var(--slate);
+}
+
+/* Shipping fee sa booking form */
+.fee-box {
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--route);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.fee-box > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.fee-box span {
+  font-weight: 600;
+}
+
+.fee-box strong {
+  font-family: var(--font-head);
+  font-size: 1.7rem;
+}
+
+.fee-box p {
+  margin: .35rem 0 0;
+}
+
+/* Detalye ng shipment */
+.detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.detail-head h2 {
+  margin: 0;
+  letter-spacing: .02em;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: .75rem;
+  margin: 1.25rem 0;
+}
+
+.summary-grid > div {
+  padding: .8rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+
+.summary-grid > div > span:first-child {
+  display: block;
+  margin-bottom: .2rem;
+  color: var(--slate);
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+/* Mensahe sa ibabaw ng progress */
+.notice-box {
+  margin: 1rem 0;
+  padding: .75rem .9rem;
+  border-radius: var(--radius);
+  background: #e5f2f3;
+  color: var(--route-dk);
+  font-size: .92rem;
+}
+
+.notice-box.warn-box {
+  background: #fff0c9;
+  color: #6b4a00;
+}
+
+.notice-box.muted-box {
+  background: #e8eef4;
+  color: var(--slate);
+}
+
+/* Pagkatapos mag-book */
+.result-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.result-head h2 {
+  margin: 0;
+}
+
+.result-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--white);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.tracking-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+  padding: 1rem 1.1rem;
+  border: 2px dashed var(--route);
+  border-radius: var(--radius);
+  background: #f2fafb;
+}
+
+.tracking-box > div {
+  display: grid;
+}
+
+.tracking-box strong {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  letter-spacing: .04em;
+}
+
+/* Progress ng padala */
+.stepper {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .25rem;
+  margin: 1.25rem 0;
+  padding: 0;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
+  text-align: center;
+}
+
+/* Guhit na nag-uugnay sa nakaraang hakbang */
+.step::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  right: 50%;
+  width: 100%;
+  height: 3px;
+  background: var(--line);
+}
+
+.step:first-child::before {
+  display: none;
+}
+
+.step.done::before,
+.step.current::before {
+  background: var(--ok);
+}
+
+.step .dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--white);
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.step.done .dot {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.step.current .dot {
+  border-color: var(--ink);
+  background: var(--signal);
+}
+
+.step strong {
+  font-size: .82rem;
+}
+
+.step small {
+  min-height: 1em;
+  color: var(--slate);
+  font-size: .72rem;
+}
+
+.step.todo strong {
+  color: var(--slate);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .stepper {
+    grid-template-columns: 1fr;
+    gap: .6rem;
+  }
+
+  .step {
+    grid-template-columns: 28px 1fr;
+    justify-items: start;
+    align-items: center;
+    column-gap: .75rem;
+    text-align: left;
+  }
+
+  .step::before {
+    display: none;
+  }
+
+  .step small {
+    grid-column: 2;
+  }
+
+  .detail-head {
+    flex-direction: column;
+  }
+}

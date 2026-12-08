@@ -29,7 +29,7 @@ const STAFF_CAPABILITIES = {
 };
 
 // Mga status na hindi na "active"
-const CLOSED_STATUSES = ['Delivered', 'Lost', 'Suspicious'];
+const CLOSED_STATUSES = ['Delivered', 'Lost', 'Suspicious', 'Cancelled'];
 
 // Mga variable na paulit-ulit gamitin
 let staffProfile = null;      // impormasyon ng nakalogin
@@ -620,7 +620,7 @@ function populatePaymentOptions() {
 }
 
 // Mga filter chip ng payments
-const PAYMENT_FILTERS = [['all', 'All'], ['Pending', 'Pending'], ['Paid', 'Paid'], ['Refunded', 'Refunded']];
+const PAYMENT_FILTERS = [['all', 'All'], ['Pending', 'Pending'], ['Paid', 'Paid'], ['Refunded', 'Refunded'], ['Cancelled', 'Cancelled']];
 let paymentFilter = 'all';
 
 // Kunin ang listahan ng mga bayad
@@ -1184,14 +1184,14 @@ function dispatcherOverview() {
 
   // Bagong booking na walang rider, nasa warehouse na, o bigo ang delivery
   const queue = staffShipments.filter(s =>
-    (s.status === 'Created' && !hasActive(s.shipment_id)) ||
-    s.status === 'At Warehouse' || s.status === 'Failed Delivery');
+  (['Created', 'At Warehouse'].includes(s.status) && !hasActive(s.shipment_id)) ||
+  s.status === 'Failed Delivery');
 
   const rows = queue.slice(0, 8).map(s => `<tr>
     <td><strong>${esc(s.tracking_no)}</strong></td>
     <td>${esc(s.recipient_name)}</td>
     <td>${statusPill(s.status)}</td>
-    <td>${esc(staffAssignments[s.shipment_id] || 'Not assigned')}</td>
+    <td>${esc((hasActive(s.shipment_id) && staffAssignments[s.shipment_id]) || 'Not assigned')}</td>
     <td><button class="btn small" data-action="assign" data-id="${esc(s.shipment_id)}">Assign rider</button></td>
   </tr>`);
 
@@ -1263,10 +1263,10 @@ function financeOverview() {
 }
 
 // ----- MANAGER: ulat -----
-const STATUS_ORDER = ['Created', 'Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery', 'Delivered', 'Failed Delivery', 'Lost', 'Suspicious'];
+const STATUS_ORDER = ['Created', 'Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery', 'Delivered', 'Failed Delivery', 'Lost', 'Suspicious', 'Cancelled'];
 const STATUS_COLORS = {
   'Created': '#8ea4b8', 'Picked Up': '#12a3b5', 'In Transit': '#2563eb', 'At Warehouse': '#7c5ce0',
-  'Out for Delivery': '#f5b83d', 'Delivered': '#1f8a4c', 'Failed Delivery': '#c0392b', 'Lost': '#8f1d17', 'Suspicious': '#e0701b'
+  'Out for Delivery': '#f5b83d', 'Delivered': '#1f8a4c', 'Failed Delivery': '#c0392b', 'Lost': '#8f1d17', 'Suspicious': '#e0701b', 'Cancelled': '#9aa7b4'
 };
 
 function managerOverview() {

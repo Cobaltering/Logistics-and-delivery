@@ -8,14 +8,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My deliveries - DeLogistics</title>
 
-  <!-- Font na gagamitin ng buong page -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
-
-  <!-- Dito galing ang lahat ng kulay at itsura (CSS file) -->
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="rider.css">
 </head>
-
 
 <!-- Nakatago ang page hangga't hindi kumpirmadong Delivery Rider ang user -->
 <body class="guarded rider-page" data-root="../">
@@ -29,7 +25,6 @@
     </div>
 
     <p class="rider-nav-label">MAIN MENU</p>
-
     <nav class="rider-nav">
       <a href="#overview" class="active">▦ Dashboard</a>
       <a href="#jobs">📦 My Deliveries</a>
@@ -40,7 +35,6 @@
     </nav>
 
     <p class="rider-nav-label">ACCOUNT</p>
-
     <nav class="rider-nav">
       <a href="#history">📋 Delivery History</a>
       <a href="#notifications">🔔 Notifications</a>
@@ -50,22 +44,15 @@
 
   <div class="rider-main">
 
-  <!-- ============================================= -->
-  <!-- HEADER (taas ng page)                         -->
-  <!-- ============================================= -->
-  <header class="topbar">
-    <div class="topbar-title">
-      <h1 class="topbar-page-title">Rider Dashboard</h1>
-    </div>
-
-    <div class="who">
-      <span class="staff-role">Delivery Rider</span>
-
-      <!-- Button para mag-logout -->
-      <button class="btn small secondary" id="logoutBtn" type="button">Sign out</button>
-    </div>
-
-  </header>
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 class="topbar-page-title">Rider Dashboard</h1>
+      </div>
+      <div class="who">
+        <span class="staff-role">Delivery Rider</span>
+        <button class="btn small secondary" id="logoutBtn" type="button">Sign out</button>
+      </div>
+    </header>
 
     <div class="rider-topbar">
       <div>
@@ -73,143 +60,90 @@
       </div>
     </div>
 
+    <main>
+      <section class="rider-stats" id="overview">
+        <div class="rider-stat-card">
+          <p>Pending Deliveries</p>
+          <h2 id="pendingCount">0</h2>
+        </div>
+        <div class="rider-stat-card">
+          <p>Ongoing Deliveries</p>
+          <h2 id="ongoingCount">0</h2>
+        </div>
+        <div class="rider-stat-card">
+          <p>Completed Deliveries</p>
+          <h2 id="completedCount">0</h2>
+        </div>
+        <div class="rider-stat-card">
+          <p>Failed Deliveries</p>
+          <h2 id="failedCount">0</h2>
+        </div>
+      </section>
 
-  <main>
+      <section class="rider-view" aria-live="polite">
+        <header class="rider-view-heading">
+          <h2 id="riderViewTitle">Dashboard</h2>
+          <p id="riderViewDescription" class="muted">Your delivery summary.</p>
+        </header>
 
-<section class="rider-stats" id="overview">
+        <p id="pageMsg" class="msg" hidden></p>
+        <div id="jobs"></div>
+        <p id="emptyJobs" class="muted" hidden></p>
+      </section>
+    </main>
 
-  <div class="rider-stat-card">
-    <p>Pending Deliveries</p>
-    <h2 id="pendingCount">0</h2>
   </div>
+</div>
 
-  <div class="rider-stat-card">
-    <p>Ongoing Deliveries</p>
-    <h2 id="ongoingCount">0</h2>
-  </div>
-
-  <div class="rider-stat-card">
-    <p>Completed Deliveries</p>
-    <h2 id="completedCount">0</h2>
-  </div>
-
-  <div class="rider-stat-card">
-    <p>Failed Deliveries</p>
-    <h2 id="failedCount">0</h2>
-  </div>
-
-</section>
-
-    <section class="rider-view" aria-live="polite">
-      <header class="rider-view-heading">
-        <h2 id="riderViewTitle">Dashboard</h2>
-        <p id="riderViewDescription" class="muted">Your delivery summary.</p>
-      </header>
-
-      <p id="pageMsg" class="msg" hidden></p>
-      <div id="jobs"></div>
-      <p id="emptyJobs" class="muted" hidden></p>
-    </section>
-
-  </main>
-
-
-  <!-- ============================================= -->
-  <!-- POP-UP: PROOF OF DELIVERY                     -->
-  <!-- Lalabas kapag pinindot ang "Delivered".       -->
-  <!-- Kailangan ang pangalan ng tumanggap at proof. -->
-  <!-- ============================================= -->
+  <!-- POP-UP: PROOF OF DELIVERY (lalabas kapag pinindot ang "Delivered") -->
   <dialog id="deliverDlg">
-
     <form id="deliverForm" method="dialog" novalidate>
-
       <h3>Confirm delivery</h3>
-
-      <!-- Dito lalabas ang tracking number (galing sa JS) -->
       <p class="muted" id="deliverFor"></p>
 
-      <!-- Pangalan ng tumanggap -->
       <label for="proof_recipient">Name of person who received it</label>
       <input id="proof_recipient" required maxlength="100">
 
-      <!-- Proof: link ng litrato o signature -->
-      <!-- Sa ngayon link lang. Pwede nating gawing totoong upload sa Supabase Storage sa susunod -->
       <label for="proof_ref">Proof of delivery</label>
       <input id="proof_ref" required maxlength="300" placeholder="Photo link or signature reference">
 
       <p class="muted">Delivery time is recorded automatically.</p>
 
-      <!-- Mga button ng pop-up -->
       <div class="row" style="margin-top:1rem">
         <button class="btn" type="submit" id="confirmDeliverBtn">Mark as delivered</button>
         <button class="btn secondary" type="button" id="cancelDeliver">Cancel</button>
       </div>
 
-      <!-- Mensahe kapag may mali -->
       <p id="deliverMsg" class="msg" hidden></p>
-
     </form>
-
   </dialog>
 
-
-  <!-- ============================================= -->
-  <!-- MGA JS FILE (dapat ganito ang pagkakasunod)   -->
-  <!-- ============================================= -->
-
-  <!-- 1. Supabase (ang database) -->
+  <!-- MGA JS FILE (dapat ganito ang pagkakasunod) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-
-  <!-- 2. Koneksyon sa Supabase -->
   <script src="../js/supabaseClient.js"></script>
-
-  <!-- 3. Login at pag-check ng role -->
   <script src="../js/auth.js"></script>
   <script src="../js/dashboard-shell.js"></script>
 
-
-  <!-- ============================================= -->
-  <!-- JS NG RIDER PAGE                              -->
-  <!-- Nagpapakita ng mga delivery, nagbabago ng     -->
-  <!-- status, at kumukuha ng proof of delivery.     -->
-  <!-- ============================================= -->
   <script>
-
-    /* =========================================================
-       1. MGA VARIABLE
-       ========================================================= */
-
-    // Ang naka-login na rider (nilalagay pag nag-start ang page)
-    let me = null;
-
-    // Ang padala na kino-confirm na delivered (nilalagay pag pinindot ang "Delivered")
-    let deliverTarget = null;
+    /* ===== 1. MGA VARIABLE ===== */
+    let me = null;              // naka-login na rider
+    let deliverTarget = null;   // padala na kino-confirm na delivered
     let riderJobs = [];
     let riderNavLinks = [];
 
-    // Listahan ng pwedeng pindutin na button, depende sa kasalukuyang status.
-    // Halimbawa: kung 'Created' ang status, 'Picked Up' lang ang pwedeng sunod.
-    // Kung gusto mong magdagdag o magbago ng daan ng status, dito mo gawin.
+    // Susunod na pwedeng status. Ang "At Warehouse" ay sa warehouse staff lang (Receive button).
     const RIDER_ACTIONS = {
       'Created':          ['Picked Up'],
       'Picked Up':        ['In Transit'],
-      'In Transit':       ['At Warehouse', 'Out for Delivery'],
-      'At Warehouse':     ['Out for Delivery'],
+      'In Transit':       [],
+      'At Warehouse':     ['Out for Delivery'],   // para sa delivery rider na in-assign ng dispatcher
       'Out for Delivery': ['Failed Delivery', 'Delivered'],
       'Failed Delivery':  ['Out for Delivery']
     };
 
-
-    /* =========================================================
-       2. PAG-START NG PAGE
-       Chine-check kung Delivery Rider ang user.
-       Kapag oo, ipapakita ang pangalan at ilo-load ang mga delivery.
-       ========================================================= */
+    /* ===== 2. PAG-START NG PAGE ===== */
     (async () => {
-
       me = await requireRole(['Delivery Rider']);
-
-      // Kapag hindi rider, hihinto dito
       if (!me) return;
 
       document.getElementById('logoutBtn').addEventListener('click', logoutUser);
@@ -217,64 +151,42 @@
       riderNavLinks = [...document.querySelectorAll('.rider-nav a')];
       window.addEventListener('hashchange', renderRiderView);
       renderRiderView();
-
       loadJobs();
-
     })();
 
-
-    /* =========================================================
-       3. KUNIN ANG MGA DELIVERY NG RIDER
-       Hindi na kailangan ng filter dito. Ang database (RLS)
-       na ang nagbibigay ng delivery na naka-assign lang sa rider na ito.
-       ========================================================= */
+    /* ===== 3. KUNIN ANG MGA DELIVERY (RLS ang nagfi-filter sa rider) ===== */
     async function loadJobs() {
-
-      // Kunin ang data sa Supabase
       const { data, error } = await sb
         .from('delivery_assignments')
-        .select('assignment_id, shipments(shipment_id, tracking_no, recipient_name, recipient_contact, pickup_address, delivery_address, status)');
+        .select('assignment_id, completed_at, shipments(shipment_id, tracking_no, recipient_name, recipient_contact, pickup_address, delivery_address, status, delivered_at)');
 
-      // Kapag may error, magpakita ng mensahe at hihinto
       if (error) {
         return showMsg(document.getElementById('pageMsg'), 'Could not load deliveries.', 'error');
       }
 
-      // Kunin lang ang mga padala (shipments) sa data
-      riderJobs = data.map(d => d.shipments).filter(Boolean);
+      // Active na trabaho, o delivery na ang rider na ito mismo ang tumapos
+      riderJobs = data
+        .filter(d => d.shipments && (!d.completed_at ||
+          (d.shipments.delivered_at &&
+           new Date(d.completed_at) >= new Date(d.shipments.delivered_at))))
+        .map(d => d.shipments);
+
       updateRiderStats(riderJobs);
       await renderRiderView();
     }
- function updateRiderStats(jobs) {
-  const pending = jobs.filter(s =>
-    s.status === 'Created'
-  ).length;
 
-  const ongoing = jobs.filter(s =>
-    ['Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery'].includes(s.status)
-  ).length;
+    function updateRiderStats(jobs) {
+      const count = list => jobs.filter(s => list.includes(s.status)).length;
 
-  const completed = jobs.filter(s =>
-    s.status === 'Delivered'
-  ).length;
-
-  const failed = jobs.filter(s =>
-    s.status === 'Failed Delivery'
-  ).length;
-
-  document.getElementById('pendingCount').textContent = pending;
-  document.getElementById('ongoingCount').textContent = ongoing;
-  document.getElementById('completedCount').textContent = completed;
-  document.getElementById('failedCount').textContent = failed;
-}
+      document.getElementById('pendingCount').textContent = count(['Created']);
+      document.getElementById('ongoingCount').textContent = count(['Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery']);
+      document.getElementById('completedCount').textContent = count(['Delivered']);
+      document.getElementById('failedCount').textContent = count(['Failed Delivery']);
+    }
 
     async function renderRiderView() {
       const views = {
-        overview: {
-          title: 'Dashboard',
-          description: 'Your delivery summary and next active deliveries.',
-          showStats: true
-        },
+        overview: { title: 'Dashboard', description: 'Your delivery summary and next active deliveries.', showStats: true },
         jobs: { title: 'My Deliveries', description: 'All shipments assigned to you.' },
         pending: { title: 'Pending Deliveries', description: 'Shipments waiting for pickup.', statuses: ['Created'] },
         ongoing: { title: 'Ongoing Deliveries', description: 'Shipments currently in progress.', statuses: ['Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery'] },
@@ -330,11 +242,10 @@
         return;
       }
 
-      const shipmentIds = riderJobs.map(job => job.shipment_id);
       const { data: events, error } = await sb
         .from('tracking_events')
         .select('shipment_id, status, location, notes, created_at')
-        .in('shipment_id', shipmentIds)
+        .in('shipment_id', riderJobs.map(job => job.shipment_id))
         .order('created_at', { ascending: true });
 
       if (error) {
@@ -439,80 +350,56 @@
       }
     }
 
-    /* =========================================================
-       4. GUMAWA NG ISANG CARD NG DELIVERY
-       Ito ang itsura ng bawat card. Dito ka mag-edit
-       kung gusto mong baguhin ang laman ng card.
-       ========================================================= */
+    /* ===== 4. CARD NG ISANG DELIVERY ===== */
     function makeJobCard(s) {
-
-
-      // Tapos na ba ang padala? (Delivered, Lost, o Suspicious)
       const finished = ['Delivered', 'Lost', 'Suspicious'].includes(s.status);
 
-      // Mga button na lalabas: yung sunod na status + Lost + Suspicious
-      // (Kapag tapos na, wala nang Lost at Suspicious)
+      // Sunod na status + Lost + Suspicious (wala kapag tapos na)
       const actions = [
         ...(RIDER_ACTIONS[s.status] || []),
         ...(finished ? [] : ['Lost', 'Suspicious'])
       ];
 
-      // Mga status button (hal. "Picked Up", "Delivered")
-      // Ang "Delivered" ay may ibang kulay kaysa sa iba
       const actionButtons = actions.map(a => `
         <button class="btn small ${a === 'Delivered' ? '' : 'secondary'}" data-act="${esc(a)}">${esc(a)}</button>
       `).join('');
 
-      // Bahagi ng note at mga status button (hindi ipapakita kung tapos na)
       const updateSection = finished ? '' : `
         <label>Location / note (optional)</label>
         <input class="note" maxlength="150" placeholder="e.g. Left the warehouse">
-
         <div class="row" style="margin-top:.75rem">
           ${actionButtons}
         </div>
       `;
 
-      // Ang buong card
+      // Paalala sa pickup rider
+      const hint = s.status === 'In Transit'
+        ? '<p class="muted">Waiting for warehouse staff to receive this package.</p>'
+        : '';
+
       return `
         <article class="job" data-id="${esc(s.shipment_id)}" data-track="${esc(s.tracking_no)}">
-
-          <!-- Tracking number at status -->
           <div class="row" style="justify-content:space-between">
             <h3>${esc(s.tracking_no)}</h3>
             ${statusPill(s.status)}
           </div>
-
-          <!-- Detalye ng padala -->
           <p>
             <strong>${esc(s.recipient_name)}</strong> &middot; ${esc(s.recipient_contact)}<br>
             <span class="muted">Pickup:</span> ${esc(s.pickup_address)}<br>
             <span class="muted">Deliver to:</span> ${esc(s.delivery_address)}
           </p>
-
-          <!-- Note at mga status button -->
+          ${hint}
           ${updateSection}
-
-          <!-- Button para makita ang history -->
           <div class="row" style="margin-top:.75rem">
             <button class="btn small secondary" data-act="history">View history</button>
           </div>
-
-          <!-- Dito lalabas ang history (galing sa JS) -->
           <div class="history"></div>
-
         </article>
       `;
     }
 
-
-    /* =========================================================
-       5. PAG-PINDOT NG BUTTON SA CARD
-       Isa lang na listener para sa lahat ng card.
-       ========================================================= */
+    /* ===== 5. PAG-PINDOT NG BUTTON SA CARD ===== */
     document.getElementById('jobs').addEventListener('click', async (e) => {
-
-      // Alamin kung button na may data-act ang pinindot
       const btn = e.target.closest('button[data-act]');
       if (!btn) return;
 
@@ -520,15 +407,11 @@
       const shipmentId = card.dataset.id;
       const act        = btn.dataset.act;
 
-      // --- "View history": ipakita ang history ---
-      if (act === 'history') {
-        return showHistory(card, shipmentId);
-      }
+      if (act === 'history') return showHistory(card, shipmentId);
 
-      // --- "Delivered": buksan muna ang pop-up para sa proof ---
+      // "Delivered": proof muna
       if (act === 'Delivered') {
         deliverTarget = { id: shipmentId, track: card.dataset.track };
-
         document.getElementById('deliverFor').textContent = 'Shipment ' + card.dataset.track;
         document.getElementById('deliverMsg').hidden = true;
         document.getElementById('deliverForm').reset();
@@ -536,30 +419,21 @@
         return;
       }
 
-      // --- Ibang status: magdagdag ng BAGONG tracking event ---
-      // (Hindi binabago ang luma, laging dagdag lang)
+      // Ibang status: bagong tracking event
       const note = card.querySelector('.note').value.trim();
 
-      btn.disabled = true;                                        // iwas double-click
+      btn.disabled = true;
       const { error } = await addTrackingEvent(shipmentId, act, note);
       btn.disabled = false;
 
       const pageMsg = document.getElementById('pageMsg');
+      if (error) return showMsg(pageMsg, error.message, 'error');
 
-      if (error) {
-        return showMsg(pageMsg, error.message, 'error');
-      }
-
-      showMsg(pageMsg, 'Status updated to ' + act + '.', 'ok');
-      loadJobs();                                                 // i-refresh ang listahan
+      await loadJobs();
+      showMsg(pageMsg, 'Status updated to ' + act + '.', 'ok');   // pagkatapos mag-refresh para hindi mabura
     });
 
-
-    /* =========================================================
-       6. MAGDAGDAG NG TRACKING EVENT
-       Ang rider ay pwede lang MAGDAGDAG (insert).
-       Bawal mag-edit o mag-delete (hinaharang ng database).
-       ========================================================= */
+    /* ===== 6. MAGDAGDAG NG TRACKING EVENT (insert lang) ===== */
     function addTrackingEvent(shipmentId, status, notes) {
       return sb.from('tracking_events').insert({
         shipment_id: shipmentId,
@@ -570,57 +444,39 @@
       });
     }
 
-
-    /* =========================================================
-       7. IPAKITA ANG HISTORY NG ISANG CARD
-       ========================================================= */
+    /* ===== 7. HISTORY NG ISANG CARD ===== */
     async function showHistory(card, shipmentId) {
-
-      // Dito ilalagay ang history
       const holder = card.querySelector('.history');
-
-      // Kunin ang lahat ng tracking event ng padala, mula luma hanggang bago
       const { data, error } = await sb
         .from('tracking_events')
         .select('status, location, notes, created_at')
         .eq('shipment_id', shipmentId)
         .order('created_at', { ascending: true });
 
-      // Kapag may error, mensahe. Kung wala, ipakita ang timeline.
       holder.innerHTML = error
         ? '<p class="msg error">Could not load history.</p>'
         : renderTimeline(data);
     }
 
-
-    /* =========================================================
-       8. POP-UP NG PROOF OF DELIVERY
-       ========================================================= */
-
-    // Cancel button: isara ang pop-up
+    /* ===== 8. POP-UP NG PROOF OF DELIVERY ===== */
     document.getElementById('cancelDeliver').addEventListener('click', () => {
       document.getElementById('deliverDlg').close();
     });
 
-    // Submit ("Mark as delivered"): i-save ang proof
     document.getElementById('deliverForm').addEventListener('submit', async (e) => {
-
-      e.preventDefault();   // huwag i-reload ang page
+      e.preventDefault();
 
       const msg       = document.getElementById('deliverMsg');
       const recipient = document.getElementById('proof_recipient').value.trim();
       const proof     = document.getElementById('proof_ref').value.trim();
 
-      // Kailangan ang pangalan at proof
       if (!recipient || !proof) {
         return showMsg(msg, 'Recipient name and proof are required.', 'error');
       }
 
       const btn = document.getElementById('confirmDeliverBtn');
-      btn.disabled = true;   // iwas double-click
+      btn.disabled = true;
 
-      // I-save ang proof at gawing Delivered ang padala.
-      // (Ang oras ay awtomatikong nilalagay ng database)
       const { error } = await sb.rpc('complete_delivery_with_proof_integrated', {
         p_shipment_id:    deliverTarget.id,
         p_recipient_name: recipient,
@@ -629,16 +485,12 @@
 
       btn.disabled = false;
 
-      if (error) {
-        return showMsg(msg, 'Could not complete delivery: ' + error.message, 'error');
-      }
+      if (error) return showMsg(msg, 'Could not complete delivery: ' + error.message, 'error');
 
-      // Tagumpay: isara ang pop-up, magpakita ng mensahe, i-refresh ang listahan
       document.getElementById('deliverDlg').close();
+      await loadJobs();
       showMsg(document.getElementById('pageMsg'), 'Delivery confirmed.', 'ok');
-      loadJobs();
     });
-
   </script>
 
 </body>
