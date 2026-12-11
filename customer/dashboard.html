@@ -15,7 +15,7 @@
     .fee-lines { list-style: none; margin: .75rem 0; padding: 0; }
     .fee-lines li { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; border-bottom: 1px solid rgba(128,128,128,.25); }
     .fee-lines li small { opacity: .7; margin-left: .25rem; }
-    .fee-lines li.fee-total { font-weight: 700; border-bottom: 0; }
+    .fee-lines li.fee-total { font-weight: 700; font-size: 1.75rem; border-bottom: 0; padding-top: .75rem; }
   </style>
 </head>
 
@@ -99,22 +99,42 @@
           </div>
 
           <!-- Mga address -->
-          <label for="pickup_address">Pickup address</label>
-          <textarea id="pickup_address" required maxlength="250"></textarea>
+          <div class="grid-2">
+            <div>
+              <label for="pickup_address">Pickup address</label>
+              <textarea id="pickup_address" required maxlength="250"></textarea>
+            </div>
+            <div>
+              <label for="delivery_address">Delivery address</label>
+              <textarea id="delivery_address" required maxlength="250"></textarea>
+            </div>
+          </div>
 
-          <label for="delivery_address">Delivery address</label>
-          <textarea id="delivery_address" required maxlength="250"></textarea>
+          <div class="grid-2">
+            <div>
+              <label for="delivery_zone">Delivery area</label>
+              <select id="delivery_zone" required>
+                <option value="">Loading areas...</option>
+              </select>
+            </div>
+            <div>
+              <label for="pkg_desc">Package type</label>
+              <select id="pkg_desc" required>
+                <option value="" disabled selected hidden>Select package type</option>
+                <option>Electronics</option>
+                <option>Clothing</option>
+                <option>Documents</option>
+                <option>Food</option>
+                <option>Cosmetics</option>
+                <option>Books</option>
+                <option>Appliances</option>
+                      <option>Toys</option>
+                <option>Others</option>
+              </select>
+            </div>
+          </div>
 
-          <label for="delivery_zone">Delivery area</label>
-          <select id="delivery_zone" required>
-            <option value="">Loading areas...</option>
-          </select>
-
-          <!-- Tungkol sa package -->
           <h3 style="margin-top:1.25rem">Package</h3>
-
-          <label for="pkg_desc">What are you sending?</label>
-          <input id="pkg_desc" required maxlength="150">
 
           <div class="grid-2">
             <div>
@@ -133,7 +153,6 @@
 
           <!-- Shipping fee (kinukuha sa database, kaya laging tama) -->
           <div class="fee-box" aria-live="polite">
-            <div><span>Total fee</span><strong id="feeAmount">—</strong></div>
             <ul class="fee-lines" id="feeLines" hidden></ul>
             <p class="muted" id="feeNote">Enter the weight, number of boxes, and delivery area to see your fee.</p>
           </div>
@@ -635,7 +654,6 @@
       `<li${strong ? ' class="fee-total"' : ''}><span>${text}</span><span>${peso(amount)}</span></li>`;
 
     function clearFeePreview(note) {
-      $('feeAmount').textContent = '—';
       $('feeLines').hidden = true;
       $('feeLines').innerHTML = '';
       $('feeNote').textContent = note;
@@ -678,12 +696,10 @@
       if (zone) {
         const total = Number(f.total) + Number(zone.fee);
         lines += feeLine(`Delivery fee <small>(${esc(zone.name)})</small>`, zone.fee);
-        lines += feeLine('Total', total, true);
-        $('feeAmount').textContent = peso(total);
+        lines += feeLine('Total fee', total, true);
         $('feeNote').textContent = `${rounding}Pay ${peso(total)} in cash to the rider when your package is delivered.`;
       } else {
         lines += feeLine('Shipping subtotal', f.total, true);
-        $('feeAmount').textContent = '—';
         $('feeNote').textContent = `${rounding}Select a delivery area to add the delivery fee and see your total.`;
       }
 

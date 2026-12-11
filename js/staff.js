@@ -8,6 +8,7 @@
    2. SIMULA           6. SHIPMENTS        10. ADMIN (users, create staff, audit)
    3. MGA TAB          7. ASSIGN RIDER     11. WAREHOUSE
    4. LOAD NG DATA     8. PAYMENTS         12. TRACKING DIALOG
+                                           13. KEYBOARD SA TABS
                                            14. OVERVIEW (dagdag bawat role)
    ===================================================================== */
 
@@ -44,6 +45,7 @@ let staffAssignments = {};    // shipment_id -> pangalan ng rider
 let staffRiders = [];         // mga rider (dispatcher, manager, admin)
 let staffActive = [];         // mga assignment na hawak pa ng rider
 let riderLoadError = '';      // mensahe kung hindi mabasa ang riders
+let staffCases = {};          // "table:id" -> incident o complaint
 
 // Mga role na puwedeng makakita kung sinong rider ang naka-assign (hindi ang finance at warehouse)
 const RIDER_VISIBLE_ROLES = ['Administrator', 'Operations Manager', 'Dispatcher'];
@@ -87,6 +89,7 @@ function peso(value) {
   $('caseRows')?.addEventListener('click', handleCaseUpdate);
   $('assignForm')?.addEventListener('submit', assignRider);
   $('paymentForm')?.addEventListener('submit', recordPayment);
+  $('paymentShipment')?.addEventListener('change', fillPaymentAmount);
   $('adminUsers')?.addEventListener('click', handleUserUpdate);
   $('adminUserSearch')?.addEventListener('input', filterAdminUsers);
   $('adminRoleFilter')?.addEventListener('change', filterAdminUsers);
@@ -175,7 +178,6 @@ function renderStats() {
 
   // Bilang ng shipments na may status sa listahan
   const count = list => staffShipments.filter(s => list.includes(s.status)).length;
-  const active = staffShipments.filter(s => !CLOSED_STATUSES.includes(s.status)).length;
   let cards = [];
 
   if (STAFF_ROLE === 'Finance Officer') {
@@ -212,9 +214,8 @@ function renderStats() {
   } else if (STAFF_ROLE === 'Warehouse Staff') {
     // Ano ang dapat tanggapin
     cards = [
-      ['Incoming', count(['In Transit'])],
-      ['At warehouse', count(['At Warehouse'])],
-      ['Total in my warehouse', staffShipments.length]
+      ['Incoming', count(['Picked Up', 'In Transit'])],
+      ['Stored in warehouse', count(['At Warehouse'])]
     ];
 
   } else {
@@ -250,7 +251,7 @@ const SHIPMENT_FILTERS = {
   ],
   'Warehouse Staff': [
     ['all', 'All', null],
-    ['incoming', 'Incoming', ['In Transit']],
+    ['incoming', 'Incoming', ['Picked Up', 'In Transit']],
     ['stored', 'At warehouse', ['At Warehouse']]
   ],
   'Operations Manager': [
@@ -326,7 +327,7 @@ function renderShipments() {
 
     // Warehouse: tanggapin ang dumating, o i-report ang problema
     if (STAFF_ROLE === 'Warehouse Staff') {
-      if (shipment.status === 'In Transit') {
+      if (['Picked Up', 'In Transit'].includes(shipment.status)) {
         buttons += `<button class="btn small" data-action="receive" data-id="${id}">Receive</button>`;
       }
       if (open) {
@@ -610,13 +611,65 @@ async function assignRider(event) {
 // Dropdown ng payment form (finance lang ang puwedeng mag-record)
 function populatePaymentOptions() {
   if (STAFF_ROLE !== 'Finance Officer') return;
+  const select = $('paymentShipment');
+  if (!select) return;
 
-  const paymentShipment = $('paymentShipment');
-  if (!paymentShipment) return;
+  const keep = select.value;
+  select.innerHTML = staffShipments.map(s => {
+    const p = staffPayments.find(x => x.shipment_id === s.shipment_id);
+    const tag = p ? ` (${p.status})` : ' (no payment yet)';
+    return `<option value="${esc(s.shipment_id)}">${esc(s.tracking_no)} — ${esc(s.recipient_name)}${tag}</option>`;
+  }).join('');
+  if (keep) select.value = keep;
+  fillPaymentAmount();
+}
 
-  paymentShipment.innerHTML = staffShipments
-    .map(s => `<option value="${esc(s.shipment_id)}">${esc(s.tracking_no)} — ${esc(s.recipient_name)}</option>`)
-    .join('');
+// Ilagay ang amount galing sa COD payment ng booking; puwede lang i-edit kung wala pang payment
+function fillPaymentAmount() {
+  const select = $('paymentShipment');
+  const amount = $('paymentAmount');
+  if (!select || !amount) return;
+
+  const payment = staffPayments.find(p => p.shipment_id === select.value);
+  if (payment) {
+    amount.value = Number(payment.amount).toFixed(2);
+    amount.readOnly = true;
+    if (payment.status === 'Pending' && $('paymentStatus')) $('paymentStatus').value = 'Paid';
+  } else {
+    amount.value = '';
+    amount.readOnly = false;
+  }
+}
+
+// Pag-submit ng payment form (COD lang; ina-update ang payment ng booking kung meron na)
+async function recordPayment(event) {
+  event.preventDefault();
+
+  const shipmentId = $('paymentShipment').value;
+  const amountText = $('paymentAmount').value;
+  const amount = Number(amountText);
+  const status = $('paymentStatus').value;
+  const message = $('paymentMsg');
+  const button = $('paymentBtn');
+
+  if (!shipmentId || amountText === '' || !(amount >= 0)) {
+    return showMsg(message, 'Select a shipment and enter a valid amount.', 'error');
+  }
+
+  const existing = staffPayments.find(p => p.shipment_id === shipmentId);
+  const paidAt = status === 'Paid' ? (existing?.paid_at || new Date().toISOString()) : null;
+
+  button.disabled = true;
+  const { error } = existing
+    ? await sb.from('payments').update({ status, paid_at: paidAt }).eq('payment_id', existing.payment_id)
+    : await sb.from('payments').insert({ shipment_id: shipmentId, amount, method: 'COD', status, paid_at: paidAt });
+  button.disabled = false;
+
+  if (error) return showMsg(message, 'Could not save payment: ' + error.message, 'error');
+
+  showMsg(message, 'Payment record saved.', 'ok');
+  event.target.reset();
+  await loadPayments();
 }
 
 // Mga filter chip ng payments
@@ -635,6 +688,7 @@ async function loadPayments() {
   }
 
   staffPayments = data || [];
+  populatePaymentOptions();
   renderPayments();
   renderStats();
   if (STAFF_ROLE === 'Finance Officer') renderRoleExtras();   // i-update ang "pending" at "walang bayad" na listahan
@@ -720,51 +774,19 @@ async function handlePaymentAction(event) {
   await loadPayments();
 }
 
-// Pag-submit ng payment form
-async function recordPayment(event) {
-  event.preventDefault();
-
-  const shipmentId = $('paymentShipment').value;
-  const amount = Number($('paymentAmount').value);
-  const status = $('paymentStatus').value;
-  const message = $('paymentMsg');
-  const button = $('paymentBtn');
-
-  if (!shipmentId || !(amount >= 0)) {
-    return showMsg(message, 'Select a shipment and enter a valid amount.', 'error');
-  }
-
-  const payment = {
-    shipment_id: shipmentId,
-    amount: amount,
-    method: $('paymentMethod').value,
-    status: status,
-    paid_at: status === 'Paid' ? new Date().toISOString() : null   // may petsa lang kung "Paid"
-  };
-
-  button.disabled = true;
-  const { error } = await sb.from('payments').insert(payment);
-  button.disabled = false;
-
-  if (error) return showMsg(message, 'Could not save payment: ' + error.message, 'error');
-
-  showMsg(message, 'Payment record saved.', 'ok');
-  event.target.reset();
-  await loadPayments();
-}
-
 
 /* =====================================================================
    9. CASES (complaints at incidents) - Operations Manager lang
    ===================================================================== */
 
 async function loadCases() {
+  const shipmentCols = 'shipments(tracking_no, recipient_name, status)';
   const [complaintResult, incidentResult] = await Promise.all([
     sb.from('complaints')
-      .select('complaint_id, subject, status, created_at, shipments(tracking_no)')
+      .select(`complaint_id, shipment_id, subject, message, status, resolution_note, created_at, ${shipmentCols}`)
       .order('created_at', { ascending: false }),
     sb.from('incidents')
-      .select('incident_id, type, description, status, created_at, shipments(tracking_no)')
+      .select(`incident_id, shipment_id, type, description, status, resolution_note, created_at, ${shipmentCols}`)
       .order('created_at', { ascending: false })
   ]);
 
@@ -775,23 +797,29 @@ async function loadCases() {
   openCaseCount = complaints.filter(c => c.status !== 'Resolved').length
                 + incidents.filter(i => i.status !== 'Closed').length;
 
-  const incidentRows = incidents.map(item => `<tr>
-    <td>Incident</td>
-    <td>${esc(item.shipments?.tracking_no || '—')}</td>
-    <td>${esc(item.type)}: ${esc(item.description || '—')}</td>
-    <td>${renderCaseStatus('incidents', item.incident_id, item.status, ['Open', 'Investigating', 'Closed'])}</td>
-    <td>${formatDate(item.created_at)}</td>
-  </tr>`);
+  staffCases = {};
+  incidents.forEach(i => { staffCases['incidents:' + i.incident_id] = { ...i, table: 'incidents' }; });
+  complaints.forEach(c => { staffCases['complaints:' + c.complaint_id] = { ...c, table: 'complaints' }; });
 
-  const complaintRows = complaints.map(item => `<tr>
-    <td>Complaint</td>
-    <td>${esc(item.shipments?.tracking_no || '—')}</td>
-    <td>${esc(item.subject)}</td>
-    <td>${renderCaseStatus('complaints', item.complaint_id, item.status, ['Open', 'In Review', 'Resolved'])}</td>
-    <td>${formatDate(item.created_at)}</td>
-  </tr>`);
+  const preview = text => {
+    const t = (text || '').trim();
+    if (!t) return 'No details provided';
+    return t.length > 90 ? t.slice(0, 90) + '…' : t;
+  };
 
-  const rows = [...incidentRows, ...complaintRows];
+  const caseRow = (kind, table, id, item, title, text, choices) => `<tr>
+    <td>${kind}</td>
+    <td>${esc(item.shipments?.tracking_no || '—')}</td>
+    <td><strong>${esc(title)}</strong><br><span class="muted">${esc(preview(text))}</span><br>
+      <button class="btn small secondary" data-action="view-case" data-table="${table}" data-id="${esc(id)}">View details</button></td>
+    <td>${renderCaseStatus(table, id, item.status, choices)}</td>
+    <td>${formatDate(item.created_at)}</td>
+  </tr>`;
+
+  const rows = [
+    ...incidents.map(i => caseRow('Incident', 'incidents', i.incident_id, i, i.type, i.description, ['Open', 'Investigating', 'Closed'])),
+    ...complaints.map(c => caseRow('Complaint', 'complaints', c.complaint_id, c, c.subject, c.message, ['Open', 'In Review', 'Resolved']))
+  ];
 
   $('caseRows').innerHTML = rows.join('');
   $('emptyCases').hidden = rows.length !== 0;
@@ -799,6 +827,102 @@ async function loadCases() {
   if (complaintResult.error || incidentResult.error) {
     showMsg($('staffNotice'), 'Some incident or complaint records could not be loaded.', 'error');
   }
+}
+
+// Buong report + sino ang humawak ng padala, hakbang por hakbang
+async function openCaseDialog(table, id) {
+  const item = staffCases[table + ':' + id];
+  if (!item) return;
+
+  let dialog = $('caseDialog');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'caseDialog';
+    dialog.style.maxWidth = '680px';
+    document.body.appendChild(dialog);
+    dialog.addEventListener('click', event => {
+      if (event.target.id === 'caseClose') dialog.close();
+      if (event.target.id === 'caseSave') saveCaseOutcome();
+    });
+  }
+
+  const isIncident = table === 'incidents';
+  const report = isIncident ? item.description : item.message;
+  const choices = isIncident ? ['Open', 'Investigating', 'Closed'] : ['Open', 'In Review', 'Resolved'];
+
+  dialog.dataset.table = table;
+  dialog.dataset.id = id;
+  dialog.innerHTML = '<p class="muted">Loading case details...</p>';
+  dialog.showModal();
+
+  const { data: events, error } = await sb.from('tracking_events')
+    .select('status, location, notes, created_at, users(full_name)')
+    .eq('shipment_id', item.shipment_id)
+    .order('created_at', { ascending: true });
+
+  const list = events || [];
+  const before = list.filter(e => !(isIncident && e.status === item.type));
+  const last = before[before.length - 1];
+
+  const trace = last
+    ? `<div class="notice-box warn-box">Last recorded step before this report: <strong>${esc(last.status)}</strong>
+       by <strong>${esc(last.users?.full_name || 'System')}</strong> on ${formatDate(last.created_at)}.</div>`
+    : '';
+
+  const history = error
+    ? '<p class="msg error">Could not load the tracking history.</p>'
+    : '<ol class="timeline">' + list.map(e => `<li>
+        <div class="tl-head"><strong>${esc(e.status)}</strong><span class="muted">${formatDate(e.created_at)}</span></div>
+        <p class="muted">By ${esc(e.users?.full_name || 'System')}</p>
+        ${e.location ? `<p>📍 ${esc(e.location)}</p>` : ''}
+        ${e.notes && e.notes !== e.location ? `<p>${esc(e.notes)}</p>` : ''}
+      </li>`).join('') + '</ol>';
+
+  dialog.innerHTML = `
+    <h2>${isIncident ? 'Incident' : 'Complaint'}: ${esc(item.shipments?.tracking_no || '—')}</h2>
+    <p class="muted">Reported ${formatDate(item.created_at)} · Shipment status: ${esc(item.shipments?.status || '—')}</p>
+
+    <h3>${esc(isIncident ? item.type + ' report' : item.subject)}</h3>
+    <p>${esc(report && report.trim() ? report : 'The reporter did not write any details.')}</p>
+    ${trace}
+
+    <h3 style="margin-top:1.25rem">Shipment history</h3>
+    ${history}
+
+    <h3 style="margin-top:1.25rem">Outcome</h3>
+    <label for="caseStatus">Status</label>
+    <select id="caseStatus">${choices.map(c => `<option ${c === item.status ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <label for="caseNote">What happened (required to close the case)</label>
+    <textarea id="caseNote" maxlength="500">${esc(item.resolution_note || '')}</textarea>
+
+    <div class="row" style="margin-top:1rem">
+      <button class="btn" id="caseSave" type="button">Save outcome</button>
+      <button class="btn secondary" id="caseClose" type="button">Close</button>
+    </div>
+    <p id="caseMsg" class="msg" hidden></p>`;
+}
+
+async function saveCaseOutcome() {
+  const dialog = $('caseDialog');
+  const table = dialog.dataset.table;
+  const idColumn = table === 'incidents' ? 'incident_id' : 'complaint_id';
+  const status = $('caseStatus').value;
+  const note = $('caseNote').value.trim();
+
+  if (['Closed', 'Resolved'].includes(status) && !note) {
+    return showMsg($('caseMsg'), 'Write what happened before closing this case.', 'error');
+  }
+
+  const { error } = await sb.from(table)
+    .update({ status, resolution_note: note || null })
+    .eq(idColumn, dialog.dataset.id);
+
+  if (error) return showMsg($('caseMsg'), 'Could not save: ' + error.message, 'error');
+
+  dialog.close();
+  showMsg($('staffNotice'), 'Case updated.', 'ok');
+  await loadCases();
+  renderStats();
 }
 
 // Dropdown ng status + Save button (Operations Manager lang)
@@ -815,8 +939,11 @@ function renderCaseStatus(table, recordId, status, choices) {
   </div>`;
 }
 
-// Pag-click ng "Save" sa status ng case
+// Pag-click ng "View details" o "Save" sa case
 async function handleCaseUpdate(event) {
+  const view = event.target.closest('button[data-action="view-case"]');
+  if (view) return openCaseDialog(view.dataset.table, view.dataset.id);
+
   const button = event.target.closest('button[data-action="save-case"]');
   if (!button) return;
 
@@ -841,7 +968,7 @@ async function loadAdminData() {
   const notice = $('staffNotice');
 
   const [userResult, roleResult, warehouseResult, auditResult, requestResult] = await Promise.all([
-    sb.from('users').select('user_id, full_name, email, employee_no, status, role_id, warehouse_id').order('full_name'),
+    sb.from('users').select('user_id, full_name, email, employee_no, status, role_id, warehouse_id, created_at').order('full_name'),
     sb.from('roles').select('role_id, role_name').order('role_name'),
     sb.from('warehouses').select('warehouse_id, name').order('name'),
     sb.from('audit_logs')
@@ -865,7 +992,7 @@ async function loadAdminData() {
   // Staff lang ang ipapakita. Hindi kasama ang mga Customer.
   const staffUsers = (userResult.data || []).filter(user => roleNameOf(user.role_id) !== 'Customer');
   staffAdminUsers = staffUsers;
-  staffUserCount = staffUsers.length;
+  staffUserCount = staffUsers.filter(user => user.status !== 'pending').length;   // hindi kasama ang pending
   $('adminRoleFilter').innerHTML = '<option value="">All departments</option>' + staffRoles
     .filter(role => role.role_name !== 'Customer')
     .map(role => `<option value="${esc(role.role_id)}">${esc(role.role_name)}</option>`)
@@ -942,7 +1069,8 @@ function filterAdminUsers() {
 // ----- GUMAWA NG STAFF ACCOUNT -----
 // Dumadaan sa Edge Function na "create-staff" dahil ang service_role key
 // ay HINDI puwedeng ilagay sa browser code.
-// Ang SERVER ang gumagawa ng Employee ID (hal. DSP-001) at temporary password.
+// Ang SERVER ang gumagawa ng Employee ID (hal. DSP-001) at random na temporary password.
+// Ang password ay HINDI ibinabalik sa admin. Makikita ito ng empleyado sa sign-in page.
 async function createStaff(event) {
   event.preventDefault();
 
@@ -975,30 +1103,52 @@ async function createStaff(event) {
     return showMsg(message, 'Could not create account: ' + text, 'error');
   }
 
-  // Ipapakita LANG ito nang isang beses. Hindi na ito makikita ulit.
+  // Employee ID lang ang ipinapakita. Ang temporary password ay lalabas sa sign-in page ng empleyado.
   event.target.reset();
   showMsg(message,
-    `Account created for ${full_name}. Employee ID: ${data.employee_no} | Temporary password: ${data.password} | ` +
-    'Copy it now. It will not be shown again.', 'ok');
+    `Account created for ${full_name}. Employee ID: ${data.employee_no}. ` +
+    `Give this ID to the manager. The account stays pending and is deleted if the password is not changed within ${data.expires_in_minutes} minutes.`,
+    'ok');
   await loadAdminData();
 }
 
-// Table ng staff (role, warehouse, status)
+// Gaano katagal bago ma-delete ang pending account na hindi nagpalit ng password
+const PENDING_MINUTES = 20;
+
+function pendingMinutesLeft(createdAt) {
+  const left = PENDING_MINUTES * 60000 - (Date.now() - new Date(createdAt).getTime());
+  return Math.max(0, Math.ceil(left / 60000));
+}
+
+function pendingLabel(createdAt) {
+  const minutes = pendingMinutesLeft(createdAt);
+  return minutes > 0 ? `Pending · expires in ${minutes} min` : 'Pending · expiring...';
+}
+
+// Table ng staff. Ang department (role) at warehouse ay nakapirmi (text lang). Status lang ang puwedeng baguhin.
 function renderAdminUsers(users) {
   $('adminUsers').innerHTML = users.map(user => {
 
-    // Dropdown ng role (walang Customer)
-    const roleOptions = staffRoles
-      .filter(role => role.role_name !== 'Customer')
-      .map(role => {
-        const selected = Number(role.role_id) === Number(user.role_id) ? 'selected' : '';
-        return `<option value="${role.role_id}" ${selected}>${esc(role.role_name)}</option>`;
-      }).join('');
+    const roleName = roleNameOf(user.role_id);
 
-    const warehouseOptions = staffWarehouses.map(warehouse => {
-      const selected = warehouse.warehouse_id === user.warehouse_id ? 'selected' : '';
-      return `<option value="${esc(warehouse.warehouse_id)}" ${selected}>${esc(warehouse.name)}</option>`;
-    }).join('');
+    // Warehouse ay para sa Warehouse Staff lang. Ang iba ay "—".
+    const warehouseName = roleName === 'Warehouse Staff'
+      ? (staffWarehouses.find(w => w.warehouse_id === user.warehouse_id)?.name || 'Not assigned')
+      : '—';
+
+    const nameCell = `<td><span class="admin-user-name">${esc(user.full_name)}</span><small class="admin-user-email">${esc(user.email)}</small></td>`;
+
+    // Pending: tingin lang. Hindi puwedeng galawin hangga't hindi pa napapalitan ang password.
+    if (user.status === 'pending') {
+      return `<tr data-user-id="${esc(user.user_id)}">
+        ${nameCell}
+        <td>${esc(user.employee_no || 'Not assigned')}</td>
+        <td>${esc(roleName)}</td>
+        <td>${esc(warehouseName)}</td>
+        <td><span class="pill st-created pending-timer" data-created="${esc(user.created_at)}">${esc(pendingLabel(user.created_at))}</span></td>
+        <td></td>
+      </tr>`;
+    }
 
     const statusOptions = ['active', 'inactive', 'locked'].map(status => {
       const selected = user.status === status ? 'selected' : '';
@@ -1006,17 +1156,28 @@ function renderAdminUsers(users) {
     }).join('');
 
     return `<tr data-user-id="${esc(user.user_id)}">
-      <td><span class="admin-user-name">${esc(user.full_name)}</span><small class="admin-user-email">${esc(user.email)}</small></td>
+      ${nameCell}
       <td>${esc(user.employee_no || 'Not assigned')}</td>
-      <td><select class="user-role" aria-label="Role for ${esc(user.full_name)}">${roleOptions}</select></td>
-      <td><select class="user-warehouse" aria-label="Warehouse for ${esc(user.full_name)}">
-        <option value="">Not assigned</option>${warehouseOptions}
-      </select></td>
+      <td>${esc(roleName)}</td>
+      <td>${esc(warehouseName)}</td>
       <td><select class="user-status" aria-label="Status for ${esc(user.full_name)}">${statusOptions}</select></td>
       <td><button class="btn small secondary" data-action="save-user">Save</button></td>
     </tr>`;
   }).join('');
 }
+
+// Ina-update ang "expires in N min" at nire-reload ang listahan kapag expired na
+setInterval(() => {
+  const timers = document.querySelectorAll('.pending-timer');
+  if (!timers.length) return;
+
+  let expired = false;
+  timers.forEach(el => {
+    el.textContent = pendingLabel(el.dataset.created);
+    if (pendingMinutesLeft(el.dataset.created) === 0) expired = true;
+  });
+  if (expired) loadAdminData();
+}, 15000);
 
 function renderPasswordResetRequests(requests, users) {
   const people = new Map(users.map(user => [user.user_id, user]));
@@ -1072,7 +1233,7 @@ async function handlePasswordResetRequest(event) {
   }
 
   if (isReset) {
-    showMsg($('staffNotice'), `Password reset for ${data.full_name}; the request is complete. Temporary password: ${data.password}. Give it to the employee directly; they must change it at next sign-in.`, 'ok');
+    showMsg($('staffNotice'), `Password reset started for ${data.full_name} (${data.employee_no}). The employee types their Employee ID on the sign-in page with the password empty to see a temporary password for 10 seconds, then must choose a new password. It expires in ${data.expires_in_minutes} minutes.`, 'ok');
   } else if (isComplete) {
     showMsg($('staffNotice'), 'Reset request marked complete. The password was not changed again.', 'ok');
   } else {
@@ -1088,24 +1249,18 @@ async function handleUserUpdate(event) {
 
   const notice = $('staffNotice');
   const row = button.closest('tr');
-  const role_id = Number(row.querySelector('.user-role').value);
   const status = row.querySelector('.user-status').value;
-  const warehouse_id = row.querySelector('.user-warehouse').value || null;
 
   // Bawal i-deactivate ang sariling account (para hindi ma-lock out ang admin)
   if (row.dataset.userId === staffProfile.user_id && status !== 'active') {
     return showMsg(notice, 'You cannot deactivate your own account.', 'error');
   }
 
-  const { error } = await sb.from('users').update({
-    role_id,
-    status: status,
-    warehouse_id
-  }).eq('user_id', row.dataset.userId);
+  const { error } = await sb.from('users').update({ status }).eq('user_id', row.dataset.userId);
 
   if (error) return showMsg(notice, 'Could not update user: ' + error.message, 'error');
   const user = staffAdminUsers.find(item => item.user_id === row.dataset.userId);
-  if (user) Object.assign(user, { role_id, status, warehouse_id });
+  if (user) user.status = status;
   filterAdminUsers();
   showMsg(notice, 'User account updated.', 'ok');
 }
@@ -1136,6 +1291,7 @@ async function createWarehouse(event) {
   showMsg(message, 'Warehouse added.', 'ok');
   await loadAdminData();
 }
+
 
 /* =====================================================================
    14. OVERVIEW (dagdag na laman bawat role)
@@ -1182,10 +1338,10 @@ async function renderRoleExtras() {
 function dispatcherOverview() {
   const hasActive = id => staffActive.some(a => a.shipment_id === id);
 
-  // Bagong booking na walang rider, nasa warehouse na, o bigo ang delivery
+  // Bagong booking o nasa warehouse na walang rider, o bigo ang delivery
   const queue = staffShipments.filter(s =>
-  (['Created', 'At Warehouse'].includes(s.status) && !hasActive(s.shipment_id)) ||
-  s.status === 'Failed Delivery');
+    (['Created', 'At Warehouse'].includes(s.status) && !hasActive(s.shipment_id)) ||
+    s.status === 'Failed Delivery');
 
   const rows = queue.slice(0, 8).map(s => `<tr>
     <td><strong>${esc(s.tracking_no)}</strong></td>
@@ -1204,11 +1360,13 @@ function dispatcherOverview() {
 
 // ----- WAREHOUSE: paparating at nakaimbak -----
 function warehouseOverview() {
-  const rowsFor = (status, makeButton) => staffShipments
-    .filter(s => s.status === status).slice(0, 8)
+  // Incoming = kinuha na ng rider (Picked Up) o papunta na sa warehouse (In Transit)
+  const rowsFor = (statuses, makeButton) => staffShipments
+    .filter(s => statuses.includes(s.status)).slice(0, 8)
     .map(s => `<tr>
       <td><strong>${esc(s.tracking_no)}</strong></td>
       <td>${esc(s.recipient_name)}</td>
+      <td>${statusPill(s.status)}</td>
       <td>${makeButton(s)}</td>
     </tr>`);
 
@@ -1218,13 +1376,13 @@ function warehouseOverview() {
   return `<div class="split">
     <div class="panel">
       <h2>Arriving soon</h2>
-      <p class="muted">On the way to your warehouse. Receive each one when it arrives.</p>
-      ${simpleTable(['Tracking', 'Recipient', ''], rowsFor('In Transit', receive), 'Nothing is on its way right now.')}
+      <p class="muted">Picked up by a rider or on the way to warehouse. Receive each one when it arrives.</p>
+      ${simpleTable(['Tracking', 'Recipient', 'Status', ''], rowsFor(['Picked Up', 'In Transit'], receive), 'Nothing is on its way right now.')}
     </div>
     <div class="panel">
-      <h2>Stored in your warehouse</h2>
+      <h2>Stored in warehouse</h2>
       <p class="muted">Waiting for the dispatcher to assign a rider.</p>
-      ${simpleTable(['Tracking', 'Recipient', ''], rowsFor('At Warehouse', report), 'The warehouse is empty.')}
+      ${simpleTable(['Tracking', 'Recipient', 'Status', ''], rowsFor(['At Warehouse'], report), 'The warehouse is empty.')}
     </div>
   </div>`;
 }
@@ -1266,27 +1424,77 @@ function financeOverview() {
 const STATUS_ORDER = ['Created', 'Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery', 'Delivered', 'Failed Delivery', 'Lost', 'Suspicious', 'Cancelled'];
 const STATUS_COLORS = {
   'Created': '#8ea4b8', 'Picked Up': '#12a3b5', 'In Transit': '#2563eb', 'At Warehouse': '#7c5ce0',
-  'Out for Delivery': '#f5b83d', 'Delivered': '#1f8a4c', 'Failed Delivery': '#c0392b', 'Lost': '#8f1d17', 'Suspicious': '#e0701b', 'Cancelled': '#9aa7b4'
+  'Out for Delivery': '#f5b83d', 'Delivered': '#1f8a4c', 'Failed Delivery': '#c0392b', 'Lost': '#8f1d17',
+  'Suspicious': '#e0701b', 'Cancelled': '#9aa7b4'
 };
 
 function managerOverview() {
   const total = staffShipments.length;
+  const countOf = status => staffShipments.filter(s => s.status === status).length;
+  const colorOf = status => STATUS_COLORS[status] || '#8ea4b8';
 
-  const bars = STATUS_ORDER.map(status => {
-    const n = staffShipments.filter(s => s.status === status).length;
+  // Pipeline: mula booking hanggang doorstep
+  const pipeline = ['Created', 'Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery', 'Delivered'];
+  const steps = pipeline.map(status => `<div class="pipe-step" style="--c:${colorOf(status)}">
+      <strong>${countOf(status)}</strong><span>${esc(status)}</span></div>`).join('');
+
+  // Donut chart
+  let from = 0;
+  const slices = STATUS_ORDER.filter(s => countOf(s) > 0).map(s => {
+    const to = from + (countOf(s) / total) * 100;
+    const part = `${colorOf(s)} ${from}% ${to}%`;
+    from = to;
+    return part;
+  });
+  const legend = STATUS_ORDER.map(s => {
+    const n = countOf(s);
     const percent = total ? Math.round((n / total) * 100) : 0;
-    return `<div class="bar-row">
-      <span>${esc(status)}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${percent}%;background:${STATUS_COLORS[status]}"></div></div>
-      <strong>${n}</strong>
-    </div>`;
+    return `<li style="--c:${colorOf(s)}"><i></i>${esc(s)}<span><strong>${n}</strong> · ${percent}%</span></li>`;
   }).join('');
 
-  return `<div class="split">
-    <div class="panel"><h2>Shipments by status</h2><p class="muted">All shipments across the operation.</p>${bars}</div>
-    <div class="panel"><h2>Rider performance</h2><p class="muted">Completed deliveries and failed attempts per rider.</p>
-      <div id="performanceBox"><p class="muted">Loading...</p></div></div>
-  </div>`;
+  const problems = countOf('Failed Delivery') + countOf('Lost') + countOf('Suspicious');
+
+  return `
+    <div class="panel">
+      <h2>Delivery pipeline</h2>
+      <p class="muted">Where shipments are right now, from booking to doorstep.</p>
+      <div class="pipeline">${steps}</div>
+    </div>
+
+    <div class="split">
+      <div class="panel">
+        <h2>Shipments by status</h2>
+        <p class="muted">All shipments across the operation.</p>
+        <div class="status-chart">
+          <div class="donut" style="background:conic-gradient(${slices.join(',') || '#e1e8ee 0 100%'})">
+            <div class="donut-center"><strong>${total}</strong><span>shipments</span></div>
+          </div>
+          <ul class="legend">${legend}</ul>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Needs attention</h2>
+        <p class="muted">Items that need a manager's review.</p>
+        <ul class="attention">
+          <li style="--c:var(--danger)"><div>Open complaints &amp; incidents</div>
+            <div class="row"><strong>${openCaseCount}</strong>
+            <button class="btn small" data-action="goto" data-tab="cases">Review</button></div></li>
+          <li style="--c:var(--signal)"><div>Failed, lost or suspicious shipments</div>
+            <div class="row"><strong>${problems}</strong>
+            <button class="btn small secondary" data-action="goto" data-tab="shipments">View</button></div></li>
+          <li style="--c:var(--route)"><div>Waiting for pickup</div>
+            <div class="row"><strong>${countOf('Created')}</strong>
+            <button class="btn small secondary" data-action="goto" data-tab="shipments">View</button></div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Rider performance</h2>
+      <p class="muted">Completed deliveries and failed attempts per rider.</p>
+      <div id="performanceBox"><p class="muted">Loading...</p></div>
+    </div>`;
 }
 
 // Bilang ng delivered (galing sa proof) at failed (galing sa tracking events) bawat rider
@@ -1341,10 +1549,12 @@ function handleOverviewClick(event) {
   if (action === 'assign') goToAssign(id);
   else if (action === 'receive') receiveShipment(id, button);
   else if (action === 'report') openReportDialog(id, button.dataset.track);
+  else if (action === 'goto') selectStaffTab(button.dataset.tab);
   else if (action === 'bill') {
     selectStaffTab('payments');
     const select = $('paymentShipment');
     if (select) select.value = id;
+    fillPaymentAmount();
   }
 }
 

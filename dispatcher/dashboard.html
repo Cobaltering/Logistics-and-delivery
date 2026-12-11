@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/staff-ui.css">
 </head>
 
 <!-- data-role dapat tugma sa role ng user sa Supabase. Dito nakadepende ang js/staff.js -->
@@ -29,10 +30,11 @@
 
   <main>
 
-    <!-- ================= PAMAGAT NG PAGE ================= -->
+    <!-- ================= PAMAGAT NG PAGE (banner) ================= -->
     <section class="page-heading">
       <div>
         <p class="eyebrow">OPERATIONS</p>
+        <h2 class="page-title">Dispatch overview</h2>
         <p class="muted">Coordinate assignments and keep shipment events up to date.</p>
       </div>
       <button class="btn secondary" id="refreshBtn" type="button">Refresh data</button>
@@ -44,13 +46,13 @@
     <!-- ================= MGA TAB ================= -->
     <!-- Ang staff.js ang magtatago ng mga tab na hindi para sa Dispatcher -->
     <nav class="tabs" id="staffTabs" role="tablist" aria-label="Staff dashboard sections">
-  <button type="button" role="tab" data-tab="overview"    aria-selected="true">Overview</button>
-  <button type="button" role="tab" data-tab="shipments"   aria-selected="false" tabindex="-1">Shipments</button>
-  <button type="button" role="tab" data-tab="assignments" aria-selected="false" tabindex="-1">Assignments</button>
-  <button type="button" role="tab" data-tab="payments"    aria-selected="false" tabindex="-1" hidden>Payments</button>
-  <button type="button" role="tab" data-tab="cases"       aria-selected="false" tabindex="-1">Incidents &amp; complaints</button>
-  <button type="button" role="tab" data-tab="admin"       aria-selected="false" tabindex="-1" hidden>Administration</button>
-</nav>
+      <button type="button" role="tab" data-tab="overview"    aria-selected="true">Overview</button>
+      <button type="button" role="tab" data-tab="shipments"   aria-selected="false" tabindex="-1">Shipments</button>
+      <button type="button" role="tab" data-tab="assignments" aria-selected="false" tabindex="-1">Assignments</button>
+      <button type="button" role="tab" data-tab="payments"    aria-selected="false" tabindex="-1" hidden>Payments</button>
+      <button type="button" role="tab" data-tab="cases"       aria-selected="false" tabindex="-1">Incidents &amp; complaints</button>
+      <button type="button" role="tab" data-tab="admin"       aria-selected="false" tabindex="-1" hidden>Administration</button>
+    </nav>
 
     <!-- ================= TAB: OVERVIEW ================= -->
     <section data-staff-panel="overview" class="staff-panel">
@@ -109,18 +111,24 @@
     <!-- ================= TAB: ASSIGNMENTS (pagbigay ng rider) ================= -->
     <section data-staff-panel="assignments" class="staff-panel" hidden>
       <div class="panel">
-        <h2>Assign a delivery rider</h2>
-        <p class="muted">Reassigning a shipment closes its previous active assignment.</p>
+        <h2>Assign a rider</h2>
+        <p class="muted">Use this for the pickup trip and again for the delivery trip. Reassigning a shipment closes its previous active assignment.</p>
 
-        <form id="assignForm">
-          <label for="assignmentShipment">Shipment</label>
-          <select id="assignmentShipment" required></select>
+        <form id="assignForm" class="form-grid">
+          <div>
+            <label for="assignmentShipment">Shipment</label>
+            <select id="assignmentShipment" required></select>
+          </div>
 
-          <label for="assignmentRider">Rider</label>
-          <select id="assignmentRider" required></select>
+          <div>
+            <label for="assignmentRider">Rider</label>
+            <select id="assignmentRider" required></select>
+          </div>
 
-          <button class="btn" id="assignBtn" type="submit">Assign rider</button>
-          <p id="assignmentMsg" class="msg" hidden></p>
+          <div class="form-wide">
+            <button class="btn" id="assignBtn" type="submit">Assign rider</button>
+            <p id="assignmentMsg" class="msg" hidden></p>
+          </div>
         </form>
       </div>
     </section>

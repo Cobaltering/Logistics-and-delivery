@@ -26,20 +26,20 @@
 
     <p class="rider-nav-label">MAIN MENU</p>
     <nav class="rider-nav">
-      <a href="#overview" class="active">▦ Dashboard</a>
-      <a href="#jobs">📦 My Deliveries</a>
-      <a href="#pending">⏳ Pending</a>
-      <a href="#ongoing">🚚 Ongoing</a>
-      <a href="#completed">✅ Completed</a>
-      <a href="#failed">⚠️ Failed Deliveries</a>
+      <a href="#overview" class="active">Home</a>
     </nav>
 
     <p class="rider-nav-label">ACCOUNT</p>
     <nav class="rider-nav">
-      <a href="#history">📋 Delivery History</a>
-      <a href="#notifications">🔔 Notifications</a>
-      <a href="#profile">👤 My Profile</a>
+      <a href="#history">History</a>
+      <a href="#notifications">Notifications</a>
+      <a href="#profile">My Profile</a>
     </nav>
+
+    <div class="rider-user">
+      <span class="rider-avatar" id="riderAvatar">R</span>
+      <div><strong id="riderName">Rider</strong><small>Delivery Rider</small></div>
+    </div>
   </aside>
 
   <div class="rider-main">
@@ -54,35 +54,58 @@
       </div>
     </header>
 
-    <div class="rider-topbar">
+    <section class="rider-hero">
       <div>
-        <p class="rider-welcome-text">Manage and monitor your deliveries.</p>
+        <p class="rider-date" id="riderDate"></p>
+        <h2 class="rider-hello" id="riderWelcome">Welcome back</h2>
+        <p class="rider-sub">Manage and monitor your deliveries.</p>
       </div>
-    </div>
+      <div class="rider-hero-badge"><span id="heroCount">0</span><small>active now</small></div>
+    </section>
 
     <main>
       <section class="rider-stats" id="overview">
         <div class="rider-stat-card">
-          <p>Pending Deliveries</p>
-          <h2 id="pendingCount">0</h2>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <div>
+            <p>Pending</p>
+            <h2 id="pendingCount">0</h2>
+          </div>
         </div>
         <div class="rider-stat-card">
-          <p>Ongoing Deliveries</p>
-          <h2 id="ongoingCount">0</h2>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></span>
+          <div>
+            <p>Ongoing</p>
+            <h2 id="ongoingCount">0</h2>
+          </div>
         </div>
         <div class="rider-stat-card">
-          <p>Completed Deliveries</p>
-          <h2 id="completedCount">0</h2>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></span>
+          <div>
+            <p>Completed</p>
+            <h2 id="completedCount">0</h2>
+          </div>
         </div>
         <div class="rider-stat-card">
-          <p>Failed Deliveries</p>
-          <h2 id="failedCount">0</h2>
+          <span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg></span>
+          <div>
+            <p>Failed</p>
+            <h2 id="failedCount">0</h2>
+          </div>
         </div>
       </section>
 
+    <nav class="rider-tabs" aria-label="Delivery views">
+      <a href="#jobs">My Deliveries</a>
+      <a href="#pending">Pending</a>
+      <a href="#ongoing">Ongoing</a>
+      <a href="#completed">Completed</a>
+      <a href="#failed">Failed Deliveries</a>
+    </nav>
+
       <section class="rider-view" aria-live="polite">
         <header class="rider-view-heading">
-          <h2 id="riderViewTitle">Dashboard</h2>
+          <h2 id="riderViewTitle">Home</h2>
           <p id="riderViewDescription" class="muted">Your delivery summary.</p>
         </header>
 
@@ -129,6 +152,7 @@
     let me = null;              // naka-login na rider
     let deliverTarget = null;   // padala na kino-confirm na delivered
     let riderJobs = [];
+    let riderWarehouses = {};   // warehouse_id -> { name, address, city }
     let riderNavLinks = [];
 
     // Susunod na pwedeng status. Ang "At Warehouse" ay sa warehouse staff lang (Receive button).
@@ -141,14 +165,23 @@
       'Failed Delivery':  ['Out for Delivery']
     };
 
+    // Mga hakbang para sa progress bar ng card
+    const RIDER_STAGES = ['Created', 'Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery', 'Delivered'];
+
     /* ===== 2. PAG-START NG PAGE ===== */
     (async () => {
       me = await requireRole(['Delivery Rider']);
       if (!me) return;
 
+      document.getElementById('riderWelcome').textContent = 'Welcome back, ' + me.full_name.split(' ')[0];
+      document.getElementById('riderDate').textContent =
+        new Date().toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric' });
+      document.getElementById('riderName').textContent = me.full_name;
+      document.getElementById('riderAvatar').textContent = me.full_name.trim().charAt(0).toUpperCase();
+
       document.getElementById('logoutBtn').addEventListener('click', logoutUser);
 
-      riderNavLinks = [...document.querySelectorAll('.rider-nav a')];
+      riderNavLinks = [...document.querySelectorAll('.rider-nav a, .rider-tabs a')];
       window.addEventListener('hashchange', renderRiderView);
       renderRiderView();
       loadJobs();
@@ -158,7 +191,7 @@
     async function loadJobs() {
       const { data, error } = await sb
         .from('delivery_assignments')
-        .select('assignment_id, completed_at, shipments(shipment_id, tracking_no, recipient_name, recipient_contact, pickup_address, delivery_address, status, delivered_at)');
+        .select('assignment_id, completed_at, shipments(shipment_id, tracking_no, recipient_name, recipient_contact, pickup_address, delivery_address, status, delivered_at, warehouse_id)');
 
       if (error) {
         return showMsg(document.getElementById('pageMsg'), 'Could not load deliveries.', 'error');
@@ -171,6 +204,10 @@
            new Date(d.completed_at) >= new Date(d.shipments.delivered_at))))
         .map(d => d.shipments);
 
+      // Warehouse name (empty if the database does not allow it, then "Warehouse" is shown)
+      const { data: whs } = await sb.from('warehouses').select('warehouse_id, name, address, city');
+      riderWarehouses = Object.fromEntries((whs || []).map(w => [w.warehouse_id, w]));
+
       updateRiderStats(riderJobs);
       await renderRiderView();
     }
@@ -182,6 +219,7 @@
       document.getElementById('ongoingCount').textContent = count(['Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery']);
       document.getElementById('completedCount').textContent = count(['Delivered']);
       document.getElementById('failedCount').textContent = count(['Failed Delivery']);
+      document.getElementById('heroCount').textContent = count(['Created', 'Picked Up', 'In Transit', 'At Warehouse', 'Out for Delivery']);
     }
 
     async function renderRiderView() {
@@ -206,6 +244,7 @@
 
       riderNavLinks.forEach(link => link.classList.toggle('active', link.hash === `#${viewName}`));
       stats.hidden = !view.showStats;
+      document.querySelector('.rider-tabs').hidden = ['history', 'notifications', 'profile'].includes(viewName);
       document.getElementById('riderViewTitle').textContent = view.title;
       document.getElementById('riderViewDescription').textContent = view.description;
       showMsg(document.getElementById('pageMsg'), '', '');
@@ -351,8 +390,20 @@
     }
 
     /* ===== 4. CARD NG ISANG DELIVERY ===== */
+    // Dalawang biyahe: (1) pickup -> warehouse, (2) warehouse -> delivery address
+    const TO_WAREHOUSE = ['Created', 'Picked Up', 'In Transit'];
+
+    function routeFor(s) {
+      const wh = riderWarehouses[s.warehouse_id];
+      const whText = wh ? wh.name : 'Warehouse';
+      return TO_WAREHOUSE.includes(s.status)
+        ? { fromLabel: 'PICKUP', from: s.pickup_address, toLabel: 'DROP OFF AT WAREHOUSE', to: whText }
+        : { fromLabel: 'WAREHOUSE', from: whText, toLabel: 'DELIVER TO', to: s.delivery_address };
+    }
+
     function makeJobCard(s) {
       const finished = ['Delivered', 'Lost', 'Suspicious'].includes(s.status);
+      const route = routeFor(s);
 
       // Sunod na status + Lost + Suspicious (wala kapag tapos na)
       const actions = [
@@ -360,36 +411,52 @@
         ...(finished ? [] : ['Lost', 'Suspicious'])
       ];
 
-      const actionButtons = actions.map(a => `
-        <button class="btn small ${a === 'Delivered' ? '' : 'secondary'}" data-act="${esc(a)}">${esc(a)}</button>
-      `).join('');
+      const mainAction = actions.includes('Delivered') ? 'Delivered' : actions[0];
+      const actionButtons = actions.map(a => {
+        const problem = ['Lost', 'Suspicious'].includes(a);
+        const kind = problem ? 'secondary warn' : (a === mainAction ? '' : 'secondary');
+        return `<button class="btn small ${kind}" data-act="${esc(a)}">${esc(a)}</button>`;
+      }).join('');
 
       const updateSection = finished ? '' : `
-        <label>Location / note (optional)</label>
+        <label>Location / note (required for Lost and Suspicious)</label>
         <input class="note" maxlength="150" placeholder="e.g. Left the warehouse">
-        <div class="row" style="margin-top:.75rem">
-          ${actionButtons}
-        </div>
-      `;
+        <div class="row" style="margin-top:.75rem">${actionButtons}</div>`;
 
       // Paalala sa pickup rider
       const hint = s.status === 'In Transit'
         ? '<p class="muted">Waiting for warehouse staff to receive this package.</p>'
         : '';
 
+      // Progress: ang Failed Delivery ay binibilang na "Out for Delivery"
+      const stage = RIDER_STAGES.indexOf(s.status === 'Failed Delivery' ? 'Out for Delivery' : s.status);
+      const progress = RIDER_STAGES.map((name, i) =>
+        `<span class="${i <= stage ? 'on' : ''}" title="${esc(name)}"></span>`).join('');
+
       return `
-        <article class="job" data-id="${esc(s.shipment_id)}" data-track="${esc(s.tracking_no)}">
-          <div class="row" style="justify-content:space-between">
+        <article class="job" data-id="${esc(s.shipment_id)}" data-track="${esc(s.tracking_no)}" data-status="${esc(s.status)}">
+          <div class="job-head">
             <h3>${esc(s.tracking_no)}</h3>
             ${statusPill(s.status)}
           </div>
-          <p>
-            <strong>${esc(s.recipient_name)}</strong> &middot; ${esc(s.recipient_contact)}<br>
-            <span class="muted">Pickup:</span> ${esc(s.pickup_address)}<br>
-            <span class="muted">Deliver to:</span> ${esc(s.delivery_address)}
-          </p>
+
+          <div class="job-progress" aria-label="Progress: ${esc(s.status)}">${progress}</div>
+
+          <div class="job-recipient">
+            <strong>${esc(s.recipient_name)}</strong>
+            <span>${esc(s.recipient_contact)}</span>
+          </div>
+
+          <div class="job-route">
+            <div class="job-stop"><i class="stop-dot"></i>
+              <div><small>${route.fromLabel}</small><p>${esc(route.from)}</p></div></div>
+            <div class="job-stop"><i class="stop-dot drop"></i>
+              <div><small>${route.toLabel}</small><p>${esc(route.to)}</p></div></div>
+          </div>
+
           ${hint}
           ${updateSection}
+
           <div class="row" style="margin-top:.75rem">
             <button class="btn small secondary" data-act="history">View history</button>
           </div>
@@ -421,6 +488,9 @@
 
       // Ibang status: bagong tracking event
       const note = card.querySelector('.note').value.trim();
+      if (['Lost', 'Suspicious'].includes(act) && !note) {
+        return showMsg(document.getElementById('pageMsg'), 'Describe what happened in the note before reporting ' + act + '.', 'error');
+      }
 
       btn.disabled = true;
       const { error } = await addTrackingEvent(shipmentId, act, note);

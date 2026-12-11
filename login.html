@@ -8,6 +8,29 @@
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
     <link rel="stylesheet" href="css/styles.css">
+
+    <style>
+        /* Kahon ng temporary password (lalabas ng 10 segundo) */
+        .reveal-box {
+            margin: 1rem 0 0;
+            padding: .85rem 1rem;
+            border: 1px solid #f5b83d;
+            border-left-width: 4px;
+            border-radius: 6px;
+            background: #fff8e6;
+            color: #1b2a38;
+        }
+        .reveal-box[hidden] { display: none; }
+        .reveal-box span { display: block; font-size: .85rem; }
+        .reveal-box strong {
+            display: block;
+            margin: .25rem 0;
+            font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+            font-size: 1.75rem;
+            letter-spacing: .18em;
+        }
+        .reveal-box small { display: block; font-size: .8rem; }
+    </style>
 </head>
 
 <!-- data-root="./" : sinasabi kay auth.js na nasa main folder ang page na ito -->
@@ -32,6 +55,13 @@
                 <input id="password" type="password" autocomplete="current-password" required>
 
                 <button class="btn full" id="loginBtn" type="submit">Sign in</button>
+
+                <!-- Temporary password ng bagong empleyado (10 segundo lang) -->
+                <div id="revealBox" class="reveal-box" role="status" aria-live="polite" hidden>
+                    <span>Your temporary password</span>
+                    <strong id="revealPassword"></strong>
+                    <small id="revealCountdown"></small>
+                </div>
 
                 <!-- Dito lalabas ang error -->
                 <p id="msg" class="msg" hidden></p>

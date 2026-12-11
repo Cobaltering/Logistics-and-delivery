@@ -64,8 +64,8 @@
         <h2>Security reminders</h2>
         <ul class="check-list">
           <li>Give each employee only the department access their work requires.</li>
-          <li>Employee IDs are never reused. Deactivate an account instead of deleting it.</li>
-          <li>A temporary password is shown only once. Hand it to the employee securely.</li>
+          <li>IDs of active or deactivated employees are never reused. Only a pending account that expires releases its ID.</li>
+          <li>Temporary passwords are never shown to administrators. New employees see theirs on the sign-in page for 10 seconds.</li>
           <li>Customer accounts cannot be changed into staff accounts. Create a new employee account.</li>
         </ul>
       </div>
@@ -117,7 +117,7 @@
       <div class="panel">
 
         <h2>Create employee account</h2>
-        <p class="muted">The system assigns a role-based employee ID (for example RDR-001) and a temporary password. Employees sign in with their ID and must choose a new password before entering the dashboard.</p>
+        <p class="muted">The system assigns a role-based employee ID (for example RDR-001).</p>
 
         <form id="createStaffForm" class="form-grid">
 
@@ -151,7 +151,7 @@
         <div class="panel-heading">
           <div>
             <h2>Password reset requests</h2>
-            <p class="muted">Verify the employee in person or through a known contact before resetting. The temporary password is shown here for handoff.</p>
+            <p class="muted">Verify the employee in person or through a known contact before resetting.</p>
           </div>
           <button class="btn small secondary" id="refreshRequestsBtn" type="button">Refresh requests</button>
         </div>
@@ -179,7 +179,7 @@
       <div class="panel">
 
         <h2>Employee accounts</h2>
-        <p class="muted">Manage roles, warehouses, and status. Deactivate former employees to preserve their shipment and audit history. Customers are not listed here.</p>
+        <p class="muted">Department and warehouse are fixed when the account is created. Only the account status can be changed here. Deactivate former employees to preserve their shipment and audit history. Customers are not listed here.</p>
 
         <div class="admin-user-toolbar">
           <label class="admin-user-search" for="adminUserSearch">Search accounts
@@ -191,6 +191,7 @@
           <label for="adminStatusFilter">Status
             <select id="adminStatusFilter">
               <option value="">All statuses</option>
+              <option value="pending">Pending</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
               <option value="locked">Locked</option>

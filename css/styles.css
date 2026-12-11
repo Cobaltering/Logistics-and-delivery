@@ -13,6 +13,8 @@
     9. Staff dashboards
    10. Landing page (index.html)
    11. Maliit na screen (cellphone)
+   12. Customer: bayad, fee, detalye, at progress
+   13. Manager overview
    ===================================================================== */
 
 
@@ -377,8 +379,12 @@ textarea {
   resize: vertical;
 }
 
-#address {
+/* Hindi mapapalitan ang laki ng mga address box */
+#address,
+#pickup_address,
+#delivery_address {
   resize: none;
+  height: 6rem;
 }
 
 /* Pulang guhit kapag mali ang laman */
@@ -1528,18 +1534,19 @@ dialog::backdrop {
     align-items: flex-start;
     flex-direction: column;
   }
-/* Mobile-friendly tables */
-    .staff-page table {
-        display: block;
-        width: 100%;
-        overflow-x: auto;
-        white-space: nowrap;
-    }
 
-    .staff-page th,
-    .staff-page td {
-        padding: 0.65rem 0.75rem;
-    }
+  /* Mobile-friendly tables */
+  .staff-page table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .staff-page th,
+  .staff-page td {
+    padding: 0.65rem 0.75rem;
+  }
 }
 
 /* Walang galaw na animation kung ayaw ng user */
@@ -1548,6 +1555,7 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+
 
 /* =====================================================
    12. CUSTOMER: bayad, fee, detalye, at progress
@@ -1806,4 +1814,209 @@ dialog::backdrop {
   .detail-head {
     flex-direction: column;
   }
+}
+
+
+/* =====================================================
+   13. MANAGER OVERVIEW
+   ===================================================== */
+
+/* Dalawang hanay (ginagamit din ng warehouse at finance) */
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+/* Kulay sa taas ng mga stat card ng manager */
+body[data-role="Operations Manager"] .stat-card { border-top: 4px solid var(--route); }
+body[data-role="Operations Manager"] .stat-card:nth-child(2) { border-top-color: var(--ok); }
+body[data-role="Operations Manager"] .stat-card:nth-child(3) { border-top-color: var(--danger); }
+body[data-role="Operations Manager"] .stat-card:nth-child(4) { border-top-color: var(--signal); }
+
+/* Delivery pipeline: mula booking hanggang doorstep */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: .6rem;
+  margin-top: 1rem;
+}
+
+.pipe-step {
+  position: relative;
+  display: grid;
+  gap: .2rem;
+  padding: .9rem .75rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--c);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+
+.pipe-step strong {
+  font-family: var(--font-head);
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.pipe-step span {
+  color: var(--slate);
+  font-size: .82rem;
+}
+
+.pipe-step:not(:last-child)::after {
+  content: '›';
+  position: absolute;
+  right: -.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--slate);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+/* Donut chart ng status */
+.status-chart {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.donut {
+  position: relative;
+  flex: 0 0 160px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+}
+
+.donut::after {
+  content: '';
+  position: absolute;
+  inset: 26px;
+  border-radius: 50%;
+  background: var(--white);
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.donut-center strong {
+  font-family: var(--font-head);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.donut-center span {
+  color: var(--slate);
+  font-size: .8rem;
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1 1 200px;
+  display: grid;
+  gap: .35rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .9rem;
+}
+
+.legend li i {
+  flex: 0 0 .7rem;
+  width: .7rem;
+  height: .7rem;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.legend li span {
+  margin-left: auto;
+  color: var(--slate);
+}
+
+/* "Needs attention" na listahan */
+.attention {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: .6rem;
+}
+
+.attention li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem .9rem;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--c);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.attention strong {
+  font-family: var(--font-head);
+  font-size: 1.4rem;
+}
+
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+
+  .pipeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pipe-step::after {
+    display: none;
+  }
+}
+
+/* Landing page: top bar stays visible while scrolling (same navy as the dashboards) */
+html {
+  scroll-padding-top: 5rem;   /* so anchor links (like Services) don't hide under the bar */
+}
+
+.landing-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--ink);
+  box-shadow: 0 0 0 100vmax var(--ink);   /* makes the bar span the full width */
+  clip-path: inset(0 -100vmax);           /* keeps that shadow from spilling above or below */
+}
+
+/* Text colors for a dark bar */
+.landing-brand {
+  color: var(--white);
+}
+
+.landing-nav nav > a:not(.btn) {
+  color: #c5d3df;
+}
+
+.landing-nav nav > a:not(.btn):hover {
+  color: var(--white);
+}
+
+/* Remove the underline on the Sign in and Create account buttons */
+.landing-nav .btn {
+  text-decoration: none;
 }

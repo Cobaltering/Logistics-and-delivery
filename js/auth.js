@@ -59,8 +59,10 @@ async function getProfile() {
   }
   if (error || !data) return null;
 
-  // Bawal pumasok ang inactive o locked na account
-  if (data.status !== 'active') {
+  // Bawal pumasok ang inactive o locked na account.
+  // Ang "pending" (bagong account) ay pinapapasok LANG para magpalit ng password.
+  const isNewAccount = data.status === 'pending' && data.must_change_password === true;
+  if (data.status !== 'active' && !isNewAccount) {
     await sb.auth.signOut();
     return null;
   }
