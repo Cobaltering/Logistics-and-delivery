@@ -2,5 +2,6 @@
     "liveServer.settings.port": 5501,
     "json.schemaDownload.trustedDomains": {
         "https://supabase.com/schemas/": true
-    }
+    },
+    "python-envs.defaultEnvManager": "ms-python.python:venv"
 }
