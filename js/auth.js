@@ -32,7 +32,7 @@ function root() {
 
 // =====================================================
 // 3. KUNIN ANG USER NA NAKA-LOGIN
-// Ibabalik ang { user_id, full_name, email, role_name, must_change }
+// Ibabalik ang profile ng user: ID, pangalan, email, employee number, role, at must change password flag
 // o null kung hindi naka-login / hindi active ang account.
 // =====================================================
 async function getProfile() {
@@ -42,10 +42,10 @@ async function getProfile() {
   const session = sessionData.session;
   if (!session) return null;
 
-  // Kunin ang row ng user sa users table (kasama ang must_change_password)
+  // Kunin ang row ng user sa users table (kasama ang must change password flag)
   let { data, error } = await sb
     .from('users')
-    .select('user_id, full_name, email, status, must_change_password, roles(role_name)')
+    .select('user_id, full_name, email, employee_no, status, must_change_password, roles(role_name)')
     .eq('user_id', session.user.id)
     .single();
 
@@ -53,7 +53,7 @@ async function getProfile() {
   if (error) {
     ({ data, error } = await sb
       .from('users')
-      .select('user_id, full_name, email, status, roles(role_name)')
+      .select('user_id, full_name, email, employee_no, status, roles(role_name)')
       .eq('user_id', session.user.id)
       .single());
   }
@@ -71,6 +71,7 @@ async function getProfile() {
     user_id:     data.user_id,
     full_name:   data.full_name,
     email:       data.email,
+    employee_no: data.employee_no,
     role_name:   data.roles.role_name,
     must_change: data.must_change_password === true
   };
@@ -112,6 +113,8 @@ async function requireRole(allowedRoles) {
 
 // =====================================================
 // 5. LOGIN
+// Dito hinahati ang customer at staff. Customer normal email/password,
+// staff naman Employee ID muna, tapos OTP verification bago mag-session.
 // Customer: email ang tina-type.
 // Staff: Employee ID (hal. DSP-001) ang tina-type.
 // Ibabalik ang { ok: true, role } o { ok: false, message }
@@ -126,10 +129,25 @@ function loginEmailFor(identifier) {
   return value.includes('@') ? value : value.toLowerCase() + '@' + STAFF_EMAIL_DOMAIN;
 }
 
+// Master login: customer vs staff ang pinipili base sa may @ o Employee ID.
 async function loginUser(identifier, password) {
-  const { error } = await sb.auth.signInWithPassword({ email: loginEmailFor(identifier), password });
-  if (error) {
-    return { ok: false, message: 'Incorrect email or password.' };
+  if (identifier.trim().includes('@')) {
+    const { error } = await sb.auth.signInWithPassword({ email: identifier.trim(), password });
+    if (error) return { ok: false, message: 'Incorrect email or password.' };
+  } else {
+    const { data, error } = await sb.functions.invoke('staff-login', {
+      body: { employee_no: identifier.trim(), password }
+    });
+
+    if (error) {
+      return { ok: false, message: 'Could not sign in. Check your ID or password.' };
+    }
+    if (data?.mfa_required) {
+      return { ok: false, needsOtp: true, email: data.email, expiresIn: data.expires_in || 600 };
+    }
+    if (data?.error) {
+      return { ok: false, message: 'Could not sign in. Check your ID or password.' };
+    }
   }
 
   const me = await getProfile();
@@ -144,7 +162,86 @@ async function loginUser(identifier, password) {
 // =====================================================
 // 6. LOGOUT
 // =====================================================
+function confirmAction({ title, description, confirmLabel, cancelLabel = 'Cancel', tone = 'primary' }) {
+  if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) {
+    return Promise.resolve(window.confirm(`${title}\n\n${description}`));
+  }
+
+  const dialog = document.createElement('dialog');
+  dialog.className = `confirm-dialog${tone === 'danger' ? ' is-danger' : ''}`;
+  dialog.setAttribute('aria-labelledby', 'confirmDialogTitle');
+  dialog.setAttribute('aria-describedby', 'confirmDialogDescription');
+  dialog.innerHTML = `
+    <div class="confirm-dialog-content">
+      <h2 id="confirmDialogTitle"></h2>
+      <p id="confirmDialogDescription"></p>
+      <div class="confirm-dialog-actions">
+        <button type="button" class="btn secondary" data-dialog-action="cancel" autofocus></button>
+        <button type="button" class="btn" data-dialog-action="confirm"></button>
+      </div>
+    </div>
+  `;
+  dialog.querySelector('#confirmDialogTitle').textContent = title;
+  dialog.querySelector('#confirmDialogDescription').textContent = description;
+  dialog.querySelector('[data-dialog-action="cancel"]').textContent = cancelLabel;
+  dialog.querySelector('[data-dialog-action="confirm"]').textContent = confirmLabel;
+  document.body.appendChild(dialog);
+
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      const confirmed = dialog.returnValue === 'confirm';
+      dialog.remove();
+      resolve(confirmed);
+    }, { once: true });
+
+    dialog.querySelector('[data-dialog-action="cancel"]').addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-dialog-action="confirm"]').addEventListener('click', () => dialog.close('confirm'));
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.showModal();
+  });
+}
+
+// Verifies staff OTP; walang dashboard session hangga't hindi valid ang 6-digit code.
+async function verifyStaffOtp(email, token) {
+  if (!/^[0-9]{6}$/.test(token)) {
+    return { ok: false, message: 'Enter the 6-digit verification code.' };
+  }
+
+  const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+  if (error) {
+    return { ok: false, message: 'The code is invalid or expired.' };
+  }
+
+  const me = await getProfile();
+  if (!me) {
+    await sb.auth.signOut();
+    return { ok: false, message: 'This account is inactive or locked.' };
+  }
+
+  return { ok: true, role: me.role_name };
+}
+
+// Request ulit ng OTP para sa staff email. Pinapanatili ang 10-minuten expiry sa Supabase.
+async function resendStaffOtp(email) {
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false }
+  });
+  if (error) return { ok: false, message: 'Could not resend the verification code. Try again later.' };
+  return { ok: true };
+}
+
 async function logoutUser() {
+  const confirmed = await confirmAction({
+    title: 'Sign out?',
+    description: 'You will be signed out of your account on this device.',
+    confirmLabel: 'Sign out',
+    tone: 'danger'
+  });
+  if (!confirmed) return;
+
   await sb.auth.signOut();
   location.replace(root() + 'login.html');
 }
@@ -261,6 +358,7 @@ function esc(value) {
 
 // =====================================================
 // 11. MALILIIT NA TULONG SA DISPLAY
+// Mga helpers para sa status badge, petsa, at tracking timeline; reusable sa dashboards.
 // =====================================================
 
 // Badge ng status. "Out for Delivery" -> <span class="pill st-out-for-delivery">
@@ -283,21 +381,34 @@ function showMsg(el, text, type) {
 }
 
 // Timeline ng tracking (pinakaluma ang una)
-function renderTimeline(events) {
+function renderTimeline(events, assignedRiderName = '') {
   if (!events.length) {
     return '<p class="muted">No tracking events yet.</p>';
   }
 
-  const items = events.map(event => `
+  const items = events
+    .filter(event => event.status !== 'Picked Up')
+    .map(event => `
     <li>
-      <div class="tl-head">
-        <strong>${esc(event.status)}</strong>
+      <div class="tl-head${event.status === 'In Transit' ? ' tl-in-transit' : ''}">
+        ${event.status === 'In Transit'
+          ? '<strong>In Transit to<br>Warehouse</strong>'
+          : `<strong>${esc(event.status)}</strong>`}
         <span class="muted">${formatDate(event.created_at)}</span>
       </div>
-      ${event.location ? `<p>${esc(event.location)}</p>` : ''}
-      ${event.notes ? `<p>${esc(event.notes)}</p>` : ''}
+      ${['In Transit', 'Out for Delivery', 'Delivered'].includes(event.status)
+        ? `<p class="muted">By ${esc(event.users?.full_name || 'Staff')}</p>`
+        : ''}
+      ${event.status === 'At Warehouse'
+        ? '<p>Shipment arrived at warehouse</p>'
+        : (event.status !== 'In Transit' && event.location ? `<p>${esc(event.location)}</p>` : '')}
+      ${event.status !== 'In Transit' && event.status !== 'At Warehouse' && event.notes ? `<p>${event.status === 'Cancelled' ? '<strong>Customer cancellation reason:</strong> ' : ''}${esc(event.notes)}</p>` : ''}
     </li>
   `).join('');
+
+  if (!items) {
+    return '<p class="muted">No tracking events yet.</p>';
+  }
 
   return '<ol class="timeline">' + items + '</ol>';
 }

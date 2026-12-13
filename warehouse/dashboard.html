@@ -1,6 +1,7 @@
 <!--warehouse/dashboard.html-->
 
 <!DOCTYPE html>
+<!-- Warehouse dashboard: incoming shipments, receive action, at staff monitoring dito. -->
 <html lang="en">
 
 <head>
@@ -14,6 +15,7 @@
   <!-- Dito galing ang lahat ng kulay at itsura (CSS file) -->
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/finance.css">
 </head>
 
 
@@ -22,7 +24,7 @@
   - data-role: dapat kapareho ng role ng user sa Supabase.
     Kung hindi pareho, hindi siya makakapasok sa page na ito.
 -->
-<body class="guarded staff-page" data-root="../" data-role="Warehouse Staff">
+<body class="guarded report-page" data-root="../" data-role="Warehouse Staff">
 
 
   <!-- ============================================= -->
@@ -32,7 +34,7 @@
 
     <!-- Pangalan ng website. Pag pinindot, babalik sa home -->
     <div class="topbar-title">
-      <h1 class="topbar-page-title">Warehouse operations</h1>
+      <a class="brand" href="../login.html" aria-label="DeLogistics">DeLogistics &middot; Warehouse operations</a>
     </div>
 
     <div class="who">
@@ -71,9 +73,15 @@
     <!-- Ang data-tab dito ay dapat kapareho ng        -->
     <!-- data-staff-panel sa mga seksyon sa baba.      -->
     <!-- ============================================= -->
-    <nav class="tabs" id="staffTabs" aria-label="Staff dashboard sections">
-      <button type="button" data-tab="overview"    aria-selected="true">Overview</button>
-      <button type="button" data-tab="shipments"   aria-selected="false">Shipments</button>
+    <nav class="tabs" id="staffTabs" role="tablist" aria-label="Warehouse sections">
+      <button type="button" role="tab" data-tab="overview" aria-selected="true">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></i>
+        Overview
+      </button>
+      <button type="button" role="tab" data-tab="shipments" aria-selected="false">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></i>
+        Shipments
+      </button>
       <button type="button" data-tab="assignments" aria-selected="false" hidden>Assignments</button>
       <button type="button" data-tab="payments"    aria-selected="false" hidden>Payments</button>
       <button type="button" data-tab="cases"       aria-selected="false" hidden>Incidents &amp; complaints</button>
@@ -90,15 +98,6 @@
       <!-- Dito ilalagay ng JS ang mga bilang (stats) -->
       <div id="stats" class="stats-grid"></div>
 
-      <div class="panel">
-        <h2>Warehouse checklist</h2>
-        <ul class="check-list">
-          <li>Review incoming packages and shipment details.</li>
-          <li>Record each new status as a tracking event.</li>
-          <li>Report lost or suspicious shipments promptly.</li>
-        </ul>
-      </div>
-
     </section>
 
 
@@ -107,7 +106,7 @@
     <!-- Mga padala ng warehouse na ito, may search    -->
     <!-- ============================================= -->
     <section data-staff-panel="shipments" class="staff-panel" hidden>
-
+      <div class="warehouse-shipment-layout">
       <div class="panel">
 
         <!-- Pamagat + search box -->
@@ -115,14 +114,15 @@
 
           <div>
             <h2>Warehouse shipments</h2>
-            <p class="muted">Only shipments assigned to this warehouse are available here.</p>
           </div>
 
-          <!-- Lagayan ng hahanapin -->
-          <label class="search-field">
-            <span class="sr-only">Search shipments</span>
-            <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
-          </label>
+          <div class="manager-report-tools">
+            <label class="search-field">
+              <span class="sr-only">Search shipments</span>
+              <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
+            </label>
+            <button class="btn small secondary" type="button" data-report-export="shipments">Download CSV</button>
+          </div>
 
         </div>
 
@@ -147,6 +147,16 @@
         <!-- Lalabas lang kapag walang nahanap -->
         <p id="emptyShipments" class="muted" hidden>No shipments match your search.</p>
 
+      </div>
+      <aside class="panel warehouse-snapshot">
+        <h2>Hub snapshot</h2>
+        <dl>
+          <div><dt>Incoming</dt><dd id="warehouseIncomingCount">0</dd></div>
+          <div><dt>Stored at hub</dt><dd id="warehouseStoredCount">0</dd></div>
+          <div><dt>Stored weight</dt><dd id="warehouseWeightCount">0 kg</dd></div>
+          <div><dt>Total shipments</dt><dd id="warehouseTotalCount">0</dd></div>
+        </dl>
+      </aside>
       </div>
 
     </section>

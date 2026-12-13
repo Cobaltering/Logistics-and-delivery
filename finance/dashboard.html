@@ -1,6 +1,7 @@
 <!--finance/dashboard.html-->
 
 <!DOCTYPE html>
+<!-- Finance dashboard: payment records, status updates, refunds, at export reports dito. -->
 <html lang="en">
 
 <head>
@@ -11,18 +12,19 @@
   <!-- Font na gagamitin ng buong page -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
 
-  <!-- Dito galing ang lahat ng kulay at itsura (CSS file) -->
+  <!-- Dito galing ang kulay at itsura. Ang finance.css ay para sa Finance lang -->
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/finance.css">
 </head>
 
 
 <!--
   BODY
   - data-role: dapat kapareho ng role ng user sa Supabase.
-    Kung hindi pareho, hindi siya makakapasok sa page na ito.
+  - report-page: shared no-sidebar layout with horizontal tabs.
 -->
-<body class="guarded staff-page" data-root="../" data-role="Finance Officer">
+<body class="guarded report-page" data-root="../" data-role="Finance Officer">
 
 
   <!-- ============================================= -->
@@ -30,15 +32,12 @@
   <!-- ============================================= -->
   <header class="topbar">
 
-    <!-- Pangalan ng website. Pag pinindot, babalik sa home -->
     <div class="topbar-title">
-      <h1 class="topbar-page-title">Payment management</h1>
+      <a class="brand" href="../login.html" aria-label="DeLogistics">Payment management</a>
     </div>
 
     <div class="who">
       <span id="staffRoleLabel" class="staff-role"></span>
-
-      <!-- Button para mag-logout -->
       <button class="btn small secondary" id="logoutBtn" type="button">Sign out</button>
     </div>
 
@@ -48,7 +47,7 @@
   <main>
 
     <!-- ============================================= -->
-    <!-- PAMAGAT NG PAGE                               -->
+    <!-- BANNER                                        -->
     <!-- ============================================= -->
     <section class="page-heading">
 
@@ -57,76 +56,63 @@
         <p class="muted">Record and review shipment payments.</p>
       </div>
 
-      <!-- Button para i-reload ang data -->
       <button class="btn secondary" id="refreshBtn" type="button">Refresh data</button>
 
     </section>
 
-    <!-- Mensahe sa taas (lumalabas lang kapag may error o balita) -->
+    <!-- Mensahe (error o balita) -->
     <p id="staffNotice" class="msg" hidden></p>
 
 
     <!-- ============================================= -->
-    <!-- MGA TAB (menu para lumipat ng seksyon)        -->
-    <!-- Ang data-tab dito ay dapat kapareho ng        -->
-    <!-- data-staff-panel sa mga seksyon sa baba.      -->
+    <!-- MGA TAB (ang data-tab ay dapat kapareho ng    -->
+    <!-- data-staff-panel sa mga seksyon sa baba)      -->
     <!-- ============================================= -->
-    <nav class="tabs" id="staffTabs" aria-label="Staff dashboard sections">
-      <button type="button" data-tab="overview"    aria-selected="true">Overview</button>
-      <button type="button" data-tab="shipments"   aria-selected="false">Shipments</button>
-      <button type="button" data-tab="assignments" aria-selected="false" hidden>Assignments</button>
-      <button type="button" data-tab="payments"    aria-selected="false">Payments</button>
-      <button type="button" data-tab="cases"       aria-selected="false" hidden>Incidents &amp; complaints</button>
-      <button type="button" data-tab="admin"       aria-selected="false" hidden>Administration</button>
+    <nav class="tabs" id="staffTabs" role="tablist" aria-label="Finance sections">
+      <button type="button" role="tab" data-tab="overview" aria-selected="true">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></i>
+        Overview
+      </button>
+      <button type="button" role="tab" data-tab="shipments" aria-selected="false">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></i>
+        Shipments
+      </button>
+      <button type="button" role="tab" data-tab="payments" aria-selected="false">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></i>
+        Payments
+      </button>
     </nav>
 
 
     <!-- ============================================= -->
     <!-- TAB 1: OVERVIEW                               -->
-    <!-- Ito ang unang makikita pag binuksan ang page  -->
+    <!-- Ang finance.js ang nagpupuno ng laman         -->
     <!-- ============================================= -->
     <section data-staff-panel="overview" class="staff-panel">
-
-      <!-- Dito ilalagay ng JS ang mga bilang (stats) -->
       <div id="stats" class="stats-grid"></div>
-
-      <div class="panel">
-        <h2>Finance tasks</h2>
-        <ul class="check-list">
-          <li>Record payments against the correct tracking number.</li>
-          <li>Review pending, paid, and refunded payment records.</li>
-          <li>Confirm a payment is settled before recording it as Paid.</li>
-        </ul>
-      </div>
-
     </section>
 
 
     <!-- ============================================= -->
     <!-- TAB 2: SHIPMENTS                              -->
-    <!-- Hanapin ang mga padala                        -->
     <!-- ============================================= -->
     <section data-staff-panel="shipments" class="staff-panel" hidden>
 
-      <div class="panel">
+      <div class="panel fin-accent">
 
-        <!-- Pamagat + search box -->
-        <div class="panel-heading">
-
+        <div class="fin-head">
           <div>
             <h2>Shipment lookup</h2>
-            <p class="muted">Search shipment records and view tracking history.</p>
           </div>
 
-          <!-- Lagayan ng hahanapin -->
           <label class="search-field">
             <span class="sr-only">Search shipments</span>
-            <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
+            <input id="shipmentSearch" type="search" placeholder="Search">
           </label>
-
         </div>
 
-        <!-- Table ng mga padala -->
+        <div id="shipmentChips" class="fin-chips"></div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -138,13 +124,10 @@
                 <th>Actions</th>
               </tr>
             </thead>
-
-            <!-- Dito ilalagay ng JS ang mga row -->
             <tbody id="shipmentRows"></tbody>
           </table>
         </div>
 
-        <!-- Lalabas lang kapag walang nahanap -->
         <p id="emptyShipments" class="muted" hidden>No shipments match your search.</p>
 
       </div>
@@ -153,118 +136,84 @@
 
 
     <!-- ============================================= -->
-    <!-- TAB 3: ASSIGNMENTS                            -->
-    <!-- Bawal sa Finance, kaya mensahe lang           -->
-    <!-- ============================================= -->
-    <section data-staff-panel="assignments" class="staff-panel" hidden>
-      <div class="panel">
-        <h2>Assignments</h2>
-        <p class="muted">Rider assignments are restricted to Dispatch, Operations Management, and Administration.</p>
-      </div>
-    </section>
-
-
-    <!-- ============================================= -->
-    <!-- TAB 4: PAYMENTS                               -->
-    <!-- Dito mag-save at tingnan ang mga bayad        -->
+    <!-- TAB 3: PAYMENTS                               -->
     <!-- ============================================= -->
     <section data-staff-panel="payments" class="staff-panel" hidden>
 
-      <!-- ----- FORM: Mag-save ng bagong bayad ----- -->
-      <div class="panel">
-        <h2>Record payment</h2>
+      <div class="fin-pay-layout">
 
-        <form id="paymentForm" class="form-grid">
-          
+        <!-- ----- FORM: Mag-save ng bayad ----- -->
+        <div class="panel fin-accent">
+          <h2>Record payment</h2>
 
-          <!-- Piliin kung anong padala (pinupuno ng JS) -->
-          <div>
+          <form id="paymentForm">
+
             <label for="paymentShipment">Shipment</label>
             <select id="paymentShipment" required></select>
-          </div>
 
-          <!-- Magkano ang bayad -->
-          <div>
             <label for="paymentAmount">Amount (PHP)</label>
             <input id="paymentAmount" type="number" min="0" step="0.01" required>
-          </div>
 
-          <!-- Paano binayaran -->
-          <div>
             <label for="paymentMethod">Payment method</label>
-            <select id="paymentMethod" disabled>
+            <select id="paymentMethod">
               <option>COD</option>
             </select>
-          </div>
 
-          <!-- Bayad na ba o hindi pa -->
-          <div>
             <label for="paymentStatus">Status</label>
             <select id="paymentStatus">
               <option>Pending</option>
               <option>Paid</option>
               <option>Refunded</option>
             </select>
-          </div>
 
-          <!-- Save button at mensahe pagkatapos mag-save -->
-          <div class="form-wide">
-            <button class="btn" id="paymentBtn" type="submit">Save payment</button>
+            <button class="btn full" id="paymentBtn" type="submit">Save payment</button>
             <p id="paymentMsg" class="msg" hidden></p>
-          </div>
 
-        </form>
-      </div>
-
-      <!-- ----- TABLE: Listahan ng mga bayad ----- -->
-      <div class="panel">
-        <h2>Payment records</h2>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Tracking</th>
-                <th>Recipient</th>
-                <th>Amount</th>
-                <th>Method</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-
-            <!-- Dito ilalagay ng JS ang mga row -->
-            <tbody id="paymentRows"></tbody>
-          </table>
+          </form>
         </div>
 
-        <!-- Lalabas lang kapag wala pang bayad na naka-save -->
-        <p id="emptyPayments" class="muted" hidden>No payment records yet.</p>
+        <!-- ----- TABLE: Listahan ng mga bayad ----- -->
+        <div class="panel">
+
+          <div class="fin-head">
+            <div>
+              <h2>Payment records</h2>
+            </div>
+
+            <div class="fin-tools">
+              <label class="search-field">
+                <span class="sr-only">Search payments</span>
+                <input id="paymentSearch" type="search" placeholder="Search tracking or recipient">
+              </label>
+              <button class="btn small secondary" id="paymentExport" type="button">Export CSV</button>
+            </div>
+          </div>
+
+          <div id="paymentChips" class="fin-chips"></div>
+
+          <div class="table-wrap">
+            <table id="paymentTable">
+              <thead>
+                <tr>
+                  <th>Tracking</th>
+                  <th>Recipient</th>
+                  <th>Amount</th>
+                  <th>Method</th>
+                  <th>Status</th>
+                  <th>Paid at</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="paymentRows"></tbody>
+            </table>
+          </div>
+
+          <p id="emptyPayments" class="muted" hidden>No payment records yet.</p>
+
+        </div>
+
       </div>
 
-    </section>
-
-
-    <!-- ============================================= -->
-    <!-- TAB 5: INCIDENTS & COMPLAINTS                 -->
-    <!-- Bawal sa Finance, kaya mensahe lang           -->
-    <!-- ============================================= -->
-    <section data-staff-panel="cases" class="staff-panel" hidden>
-      <div class="panel">
-        <h2>Incidents &amp; complaints</h2>
-        <p class="muted">Case records are restricted to operational staff.</p>
-      </div>
-    </section>
-
-
-    <!-- ============================================= -->
-    <!-- TAB 6: ADMINISTRATION                         -->
-    <!-- Bawal sa Finance, kaya mensahe lang           -->
-    <!-- ============================================= -->
-    <section data-staff-panel="admin" class="staff-panel" hidden>
-      <div class="panel">
-        <h2>Administration</h2>
-        <p class="muted">System administration is restricted to administrators.</p>
-      </div>
     </section>
 
   </main>
@@ -272,14 +221,10 @@
 
   <!-- ============================================= -->
   <!-- POP-UP: Tracking history                      -->
-  <!-- Lalabas kapag pinindot ang button sa Actions  -->
   <!-- ============================================= -->
   <dialog id="trackingDialog">
     <h2 id="trackingTitle">Tracking history</h2>
-
-    <!-- Dito ilalagay ng JS ang mga tracking event -->
     <div id="trackingDetails"></div>
-
     <button class="btn secondary" id="closeTracking" type="button">Close</button>
   </dialog>
 
@@ -287,20 +232,11 @@
   <!-- ============================================= -->
   <!-- MGA JS FILE (dapat ganito ang pagkakasunod)   -->
   <!-- ============================================= -->
-
-  <!-- 1. Supabase (ang database) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-
-  <!-- 2. Koneksyon sa Supabase -->
   <script src="../js/supabaseClient.js"></script>
-
-  <!-- 3. Login at pag-check ng role -->
   <script src="../js/auth.js"></script>
-
-  <!-- 4. Gumagana ng mga tab, table, at form -->
   <script src="../js/dashboard-shell.js"></script>
   <script src="../js/staff.js"></script>
-  <script src="../js/status-badges.js"></script>
 
 </body>
 </html>

@@ -1,0 +1,260 @@
+./* Customer stylesheet — shipment, complaints, profile, at booking UI ng customer. */
+.customer-dashboard {
+  background: #f4f7fb;
+}
+
+.customer-topnav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #10283d;
+}
+
+.customer-topnav-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 1rem;
+}
+
+.customer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.customer-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  background: #0a86a3;
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 700;
+}
+
+.customer-topbar-title {
+  min-width: 0;
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: .9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customer-dashboard .customer-tabs {
+  position: sticky;
+  top: 3rem;
+  z-index: 99;
+  display: flex;
+  gap: .2rem;
+  width: 100%;
+  min-height: 3rem;
+  margin: 0 0 1rem;
+  padding: .3rem max(1rem, calc((100vw - 1240px) / 2));
+  overflow: auto hidden;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #e3e9ef;
+  background: #fff;
+  scrollbar-width: none;
+}
+
+.customer-tabs::-webkit-scrollbar { display: none; }
+.customer-tabs button { flex: 0 0 auto; padding: .45rem .7rem; font-size: .82rem; }
+
+.customer-notice-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 .25rem;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #172b3b;
+  font-size: .7rem;
+  font-weight: 700;
+}
+
+.customer-account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .65rem;
+  min-width: 0;
+  color: #fff;
+  font-size: .8rem;
+}
+
+.customer-account > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.customer-account .btn { border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; }
+.customer-dashboard main { padding-top: 1.25rem; }
+.customer-page-heading h1 { margin: 0 0 .35rem; font-size: clamp(1.7rem, 3vw, 2.3rem); }
+.customer-page-heading .btn { flex: 0 0 auto; background: #0a86a3; color: #fff; }
+
+.customer-latest-card {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(110deg, #0b1a2e 0%, #0e2a43 58%, #0f4c64 100%);
+  box-shadow: 0 6px 20px rgba(11, 26, 46, .14);
+}
+
+.customer-latest-head,
+.customer-latest-actions,
+.customer-latest-data > div { display: flex; align-items: center; gap: .65rem; }
+.customer-latest-head { justify-content: space-between; }
+.customer-latest-head h2 { margin: .15rem 0; color: #fff; }
+.customer-latest-card .eyebrow { margin: 0; color: #35d6e6; }
+.customer-latest-card .muted { color: #d5e2ec; }
+.customer-latest-actions { flex-wrap: wrap; justify-content: flex-end; }
+.customer-latest-data { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; padding-top: .9rem; border-top: 1px solid rgba(255,255,255,.18); }
+.customer-latest-data > div { display: block; min-width: 0; }
+.customer-latest-data span { display: block; margin-bottom: .2rem; color: #b7c8d6; font-size: .68rem; font-weight: 700; text-transform: uppercase; }
+.customer-latest-data strong { overflow-wrap: anywhere; font-size: .9rem; }
+
+.customer-shipment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, .95fr);
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.customer-shipment-list,
+.customer-shipment-details { min-width: 0; margin: 0 !important; }
+.customer-shipment-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; margin: 1rem 0 .7rem; }
+.customer-shipment-tools .search-field input { width: 100%; }
+.customer-shipment-list .chips { margin: .4rem 0 1rem; }
+.customer-shipment-list .table-wrap {
+  overflow-x: hidden;
+  border: 1px solid #e3e9ef;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.customer-shipment-list .table-wrap table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.customer-shipment-list .table-wrap th,
+.customer-shipment-list .table-wrap td {
+  padding-inline: .65rem;
+  overflow-wrap: anywhere;
+}
+
+.customer-shipment-list table th:nth-child(1),
+.customer-shipment-list table td:nth-child(1) { width: 17%; }
+
+.customer-shipment-list table th:nth-child(2),
+.customer-shipment-list table td:nth-child(2) { width: 16%; }
+
+.customer-shipment-list table th:nth-child(3),
+.customer-shipment-list table td:nth-child(3) { width: 21%; }
+
+.customer-shipment-list table th:nth-child(4),
+.customer-shipment-list table td:nth-child(4) { width: 15%; }
+
+.customer-shipment-list table th:nth-child(5),
+.customer-shipment-list table td:nth-child(5) { width: 17%; }
+
+.customer-shipment-list table th:nth-child(6),
+.customer-shipment-list table td:nth-child(6) {
+  width: 14%;
+  text-align: right;
+}
+
+.customer-shipment-list table td:nth-child(5) .booked-date {
+  min-width: 7.5rem;
+}
+.customer-shipment-details { min-height: 24rem; }
+.customer-shipment-details:focus,
+.customer-shipment-details #trackBody:focus,
+.customer-shipment-details #trackBody button:focus,
+.customer-shipment-details #trackBody [tabindex]:focus {
+  outline: none;
+}
+.customer-shipment-details > h2 { margin-top: 0; }
+.customer-shipment-details #trackBody > .muted { margin-top: 3rem; text-align: center; }
+.customer-shipment-list tr.clickable { cursor: pointer; }
+.customer-shipment-list tr.clickable:hover { background: #f0f8fc; }
+
+.customer-updates-layout,
+.customer-profile-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); align-items: start; gap: 1rem; }
+.customer-updates-layout > .panel,
+.customer-profile-layout > .panel { min-width: 0; margin: 0 !important; }
+
+.complaint-resolution-toggle { display: block; margin-top: .55rem; }
+.complaint-resolution {
+  margin-top: .65rem;
+  padding: .75rem;
+  border-left: 3px solid #087f91;
+  border-radius: 6px;
+  background: #eef7f8;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.complaint-resolution strong { display: block; margin-bottom: .25rem; }
+.complaint-resolution p { margin: 0; white-space: pre-wrap; }
+.customer-profile-summary { padding: 0 !important; overflow: hidden; }
+.customer-profile-summary-head { padding: 1.25rem; color: #fff; background: linear-gradient(110deg, #0b1a2e, #0f4c64); }
+.customer-profile-summary-head h2 { margin: 0 0 .25rem; color: #fff; }
+.customer-profile-summary-body { display: grid; gap: .75rem; padding: 1rem; }
+.customer-profile-summary-body > div { padding: .8rem; border: 1px solid #e3e9ef; border-radius: 9px; background: #f8fafc; }
+.customer-profile-summary-body span { display: block; color: #5b6b7b; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.customer-profile-summary-body strong { display: block; margin-top: .3rem; overflow-wrap: anywhere; }
+
+.customer-booking-layout { display: block; }
+.customer-booking-layout > .panel { min-width: 0; margin: 0 !important; }
+.customer-fee-panel { position: sticky; top: 5rem; padding: 1.25rem; border-radius: 12px; color: #fff; background: #10283d; }
+.customer-fee-panel h2,
+.customer-fee-panel h3 { margin-top: 0; color: #fff; }
+.customer-fee-panel .muted { color: #c5d3df; }
+.customer-fee-panel .fee-box { margin-top: 1rem; padding: .9rem; border-left: 3px solid #35d6e6; border-radius: 8px; background: rgba(255,255,255,.08); }
+.customer-fee-panel .fee-lines li { border-color: rgba(255,255,255,.16); }
+.customer-fee-panel .fee-lines li.fee-total { color: #35d6e6; font-size: 1.35rem; }
+.customer-booking-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .8fr); align-items: start; gap: 1rem; }
+.customer-booking-fields { display: grid; grid-column: 1; gap: .85rem; min-width: 0; }
+.customer-booking-form .customer-fee-panel { grid-column: 2; grid-row: 1 / span 2; }
+.customer-booking-submit { grid-column: 1; }
+.customer-form-section { padding-bottom: .9rem; border-bottom: 1px solid #e3e9ef; }
+.customer-form-section h3 { margin: 0 0 .75rem; }
+.customer-rate-formula { display: grid; gap: .35rem; margin-top: 1rem; padding: .8rem; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; background: rgba(255,255,255,.07); }
+.customer-rate-formula span { color: #b7c8d6; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.customer-rate-formula strong { color: #d5e2ec; font-size: .82rem; }
+
+@media (max-width: 900px) {
+  .customer-shipment-layout,
+  .customer-updates-layout,
+  .customer-profile-layout,
+  .customer-booking-layout { grid-template-columns: 1fr; }
+  .customer-booking-form { grid-template-columns: 1fr; }
+  .customer-booking-fields,
+  .customer-booking-form .customer-fee-panel,
+  .customer-booking-submit { grid-column: 1; grid-row: auto; }
+  .customer-shipment-details { min-height: 0; }
+  .customer-fee-panel { position: static; }
+}
+
+@media (max-width: 560px) {
+  .customer-account > span { max-width: 12ch; }
+  .customer-page-heading { align-items: stretch; flex-direction: column; }
+  .customer-latest-head { align-items: flex-start; flex-direction: column; }
+  .customer-latest-data { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .customer-shipment-tools { grid-template-columns: minmax(0, 1fr) auto; }
+  .customer-shipment-tools .search-field { grid-column: 1 / -1; }
+}

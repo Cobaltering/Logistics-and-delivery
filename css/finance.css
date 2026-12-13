@@ -1,0 +1,828 @@
+/* css/finance.css
+  Shared report dashboard styling. I-link PAGKATAPOS ng styles.css at ui-fixes.css:
+   <link rel="stylesheet" href="../css/finance.css">
+  Ginagamit sa Finance at Operations Manager dashboards. */
+
+.report-page {
+  background: #f4f7fb;
+}
+
+/* Walang sidebar sa Finance: gumagamit ng pahalang na tabs */
+.report-page main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 3rem;
+}
+
+.report-page [data-staff-panel] {
+  display: block;
+}
+
+.report-page .panel {
+  margin-bottom: 1rem;
+  border: 1px solid #e3e9ef;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(16, 40, 61, .04);
+}
+
+.report-page .fin-row > .panel,
+.report-page .fin-pay-layout > .panel,
+.report-page .split > .panel {
+  margin: 0;
+}
+
+.report-page .fin-accent {
+  border-top: 3px solid #0a86a3;
+}
+
+
+/* ----- Banner sa taas ----- */
+.report-page .page-heading {
+  align-items: center;
+  margin-bottom: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(110deg, #0b1a2e 0%, #0e2a43 55%, #0f4c64 100%);
+  box-shadow: 0 6px 20px rgba(11, 26, 46, .18);
+}
+
+.report-page .page-heading .eyebrow {
+  margin: 0 0 .35rem;
+  color: #35d6e6;
+  font-size: .72rem;
+  letter-spacing: .14em;
+}
+
+.report-page .page-heading .muted {
+  margin: 0;
+  color: #d5e2ec;
+  font-size: .95rem;
+}
+
+.report-page .page-heading .btn {
+  background: rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .28);
+  color: #fff;
+}
+
+.report-page .page-heading .btn:hover {
+  background: rgba(255, 255, 255, .22);
+}
+
+
+/* ----- Tabs na parang pill ----- */
+.report-page .tabs {
+  position: static;
+  width: auto;
+  height: auto;
+  flex-direction: row;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: 1rem;
+  padding: .6rem 1rem;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e3e9ef;
+  border-radius: 14px;
+}
+
+.report-page .tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 40px;
+  padding: .5rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #475569;
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+.report-page .tabs button:hover {
+  background: #eef3f7;
+}
+
+.report-page .tabs button[aria-selected="true"] {
+  background: #0a86a3;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(10, 134, 163, .35);
+}
+
+.fin-ico {
+  display: inline-grid;
+  place-items: center;
+}
+
+.fin-ico svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+
+/* ----- Mga stat card ----- */
+.report-page .stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.fin-stat {
+  --accent: #0a86a3;
+  display: grid;
+  gap: .35rem;
+  padding: 1rem 1.1rem;
+  background: #fff;
+  border: 1px solid #e3e9ef;
+  border-top: 3px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(16, 40, 61, .04);
+}
+
+.fin-stat.accent-green { --accent: #1f9d6b; }
+.fin-stat.accent-amber { --accent: #f59e0b; }
+.fin-stat.accent-blue  { --accent: #0a86a3; }
+.fin-stat.accent-red   { --accent: #dc3545; }
+
+.fin-stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.fin-stat-head span {
+  color: #5b6b7b;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.fin-stat-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #e6f6f8;
+  color: #0a86a3;
+}
+
+.fin-stat strong {
+  font-family: var(--font-head);
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.fin-stat small {
+  color: #5b6b7b;
+  font-size: .78rem;
+}
+
+.warehouse-shipment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(250px, .75fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.warehouse-snapshot dl {
+  display: grid;
+  gap: .7rem;
+  margin: 1rem 0 0;
+}
+
+.warehouse-snapshot dl > div {
+  padding: .8rem 1rem;
+  border: 1px solid #e3e9ef;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.warehouse-snapshot dt {
+  color: #5b6b7b;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.warehouse-snapshot dd {
+  margin: .35rem 0 0;
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.warehouse-areas { border-top: 3px solid #0a86a3 !important; }
+.warehouse-area-list { display: grid; gap: .9rem; margin-top: 1rem; }
+.warehouse-area-row > div { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .35rem; }
+.warehouse-area-row > div span { overflow-wrap: anywhere; }
+.warehouse-area-row > div strong { flex: 0 0 auto; }
+.warehouse-area-meter { display: block; height: 7px; overflow: hidden; border-radius: 999px; background: #e3e9ef; }
+.warehouse-area-meter i { display: block; height: 100%; border-radius: inherit; background: #0a86a3; }
+
+.dispatcher-fleet-roster {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+.dispatcher-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+.dispatch-stage {
+  min-width: 0;
+  padding: .8rem;
+  border: 1px solid #e3e9ef;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.dispatch-stage-heading,
+.dispatch-shipment-heading,
+.dispatch-shipment-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+}
+
+.dispatch-stage-heading { padding-bottom: .65rem; border-bottom: 1px solid #e3e9ef; }
+.dispatch-stage-heading h3 { margin: 0; font-size: .92rem; }
+.dispatch-stage-heading > span { display: grid; place-items: center; flex: 0 0 1.6rem; height: 1.6rem; border: 1px solid #e3e9ef; border-radius: 50%; background: #fff; font-size: .78rem; font-weight: 700; }
+.dispatch-stage-list { display: grid; align-content: start; gap: .6rem; min-height: 5rem; padding-top: .6rem; }
+.dispatch-shipment-heading strong { min-width: 0; overflow-wrap: anywhere; }
+.dispatch-shipment-card p { margin: .45rem 0; color: #5b6b7b; font-size: .84rem; overflow-wrap: anywhere; }
+.dispatch-shipment-action { flex-wrap: wrap; }
+.dispatch-shipment-action > span { color: #5b6b7b; font-size: .82rem; overflow-wrap: anywhere; }
+
+.dispatcher-rider-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .55rem .75rem;
+  padding: .8rem;
+  border: 1px solid #e3e9ef;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.dispatcher-rider-avatar {
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  width: 2.4rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #0e4b61;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.dispatcher-rider-details,
+.dispatcher-rider-load { display: grid; min-width: 0; gap: .15rem; }
+.dispatcher-rider-details strong { overflow-wrap: anywhere; }
+.dispatcher-rider-details span,
+.dispatcher-rider-load span { color: #5b6b7b; font-size: .78rem; }
+.dispatcher-rider-load { grid-column: 2; }
+.dispatcher-rider-load strong { font-size: .85rem; }
+
+.report-page .manager-rider-workload-table table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.report-page .manager-rider-workload-table th,
+.report-page .manager-rider-workload-table td {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: normal;
+}
+
+.report-page .manager-rider-workload-table th:nth-child(1),
+.report-page .manager-rider-workload-table td:nth-child(1) { width: 55%; }
+
+.report-page .manager-rider-workload-table th:nth-child(2),
+.report-page .manager-rider-workload-table td:nth-child(2) { width: 20%; }
+
+.report-page .manager-rider-workload-table th:nth-child(3),
+.report-page .manager-rider-workload-table td:nth-child(3) { width: 25%; }
+
+#managerAssignmentRows,
+.report-page #managerRiderRows table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+#managerAssignmentRows th:nth-child(1),
+#managerAssignmentRows td:nth-child(1) { width: 20%; }
+
+#managerAssignmentRows th:nth-child(2),
+#managerAssignmentRows td:nth-child(2) { width: 18%; }
+
+#managerAssignmentRows th:nth-child(3),
+#managerAssignmentRows td:nth-child(3) { width: 18%; }
+
+#managerAssignmentRows th:nth-child(4),
+#managerAssignmentRows td:nth-child(4) { width: 20%; }
+
+#managerAssignmentRows th:nth-child(5),
+#managerAssignmentRows td:nth-child(5) { width: 24%; }
+
+.report-page #managerAssignmentRows td,
+.report-page #managerRiderRows td,
+.report-page #managerAssignmentRows th,
+.report-page #managerRiderRows th {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: normal;
+}
+
+.report-page #managerAssignmentRows td,
+.report-page #managerRiderRows td {
+  line-height: 1.45;
+}
+
+.report-page .manager-rider-workload-table table {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.report-page .manager-rider-workload-table th,
+.report-page .manager-rider-workload-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+
+/* ----- Overview ----- */
+.report-page .fin-row {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.report-page .fin-row-main {
+  grid-template-columns: 1.65fr 1fr;
+}
+
+.report-page .split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.report-page .split > .panel {
+  min-width: 0;
+}
+
+.report-page .split .table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.report-page .split .table-wrap table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.report-page .split .table-wrap th,
+.report-page .split .table-wrap td {
+  overflow-wrap: anywhere;
+}
+
+.report-page .split .table-wrap th:nth-child(1),
+.report-page .split .table-wrap td:nth-child(1) { width: 31%; }
+
+.report-page .split .table-wrap th:nth-child(2),
+.report-page .split .table-wrap td:nth-child(2) { width: 27%; }
+
+.report-page .split .table-wrap th:nth-child(3),
+.report-page .split .table-wrap td:nth-child(3) { width: 20%; }
+
+.report-page .split .table-wrap th:last-child,
+.report-page .split .table-wrap td:last-child {
+  width: 22%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fin-bar {
+  display: flex;
+  height: 10px;
+  margin: 1rem 0 .6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8edf2;
+}
+
+.fin-bar i {
+  display: block;
+  height: 100%;
+}
+
+.fin-legend {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .4rem 1rem;
+  font-size: .82rem;
+}
+
+.fin-legend .paid     { color: #1f8a4c; }
+.fin-legend .pending  { color: #b45309; }
+.fin-legend .refunded { color: #c0392b; }
+.fin-legend b { font-weight: 700; }
+.fin-legend em { font-style: normal; color: var(--ink); }
+
+.fin-mini {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .8rem;
+  margin-top: 1rem;
+}
+
+.fin-mini > div {
+  padding: .8rem 1rem;
+  border: 1px solid #e3e9ef;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.fin-mini span {
+  display: block;
+  color: #5b6b7b;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.fin-mini strong {
+  display: block;
+  margin-top: .35rem;
+  font-size: 1rem;
+}
+
+.fin-area {
+  display: grid;
+  gap: .8rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fin-area .line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: .9rem;
+}
+
+.fin-area .meter {
+  height: 6px;
+  margin-top: .35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8edf2;
+}
+
+.fin-area .meter i {
+  display: block;
+  height: 100%;
+  background: #0a86a3;
+}
+
+
+/* ----- Chips, search, sort ----- */
+.fin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.fin-head h2,
+.fin-head p {
+  margin-top: 0;
+}
+
+.fin-tools {
+  display: grid;
+  gap: .5rem;
+  justify-items: end;
+}
+
+.fin-tools input {
+  min-width: 240px;
+}
+
+.fin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 1rem 0;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e3e9ef;
+}
+
+.fin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 34px;
+  padding: .3rem .8rem;
+  border: 1px solid #dbe3ea;
+  border-radius: 999px;
+  background: #fff;
+  color: #5b6b7b;
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+
+.fin-chip span {
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  background: #eef2f6;
+  font-size: .75rem;
+}
+
+.fin-chip[aria-pressed="true"] {
+  border-color: #10283d;
+  background: #10283d;
+  color: #fff;
+  font-weight: 600;
+}
+
+.fin-chip[aria-pressed="true"] span {
+  background: rgba(255, 255, 255, .2);
+  color: #fff;
+}
+
+
+/* ----- Mga table ----- */
+.report-page .table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid #e3e9ef;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.report-page #paymentTable {
+  width: 100%;
+  min-width: 0 !important;
+  table-layout: fixed;
+}
+
+.report-page #paymentTable th,
+.report-page #paymentTable td {
+  overflow-wrap: anywhere;
+}
+
+.report-page .warehouse-areas + .split .table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.report-page .warehouse-areas + .split .table-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+.report-page .warehouse-areas + .split .table-wrap table {
+  width: 100%;
+  min-width: 560px;
+  table-layout: auto;
+}
+
+.report-page .warehouse-areas + .split .table-wrap th,
+.report-page .warehouse-areas + .split .table-wrap td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.report-page .warehouse-areas + .split .table-wrap th,
+.report-page .warehouse-areas + .split .table-wrap td {
+  padding: .75rem .8rem;
+}
+
+.report-page .warehouse-areas + .split .table-wrap td:nth-child(5) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.report-page .warehouse-areas + .split .table-wrap th:nth-child(4),
+.report-page .warehouse-areas + .split .table-wrap td:nth-child(4) {
+  white-space: nowrap;
+}
+
+.report-page .warehouse-areas + .split .table-wrap td:nth-child(5) .btn {
+  width: auto;
+  max-width: 100%;
+}
+
+.report-page .warehouse-areas + .split .panel {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.report-page .warehouse-areas + .split .table-wrap td:last-child,
+.report-page .warehouse-areas + .split .table-wrap th:last-child {
+  position: static;
+  background: #fff;
+  box-shadow: none;
+}
+
+.report-page thead th {
+  padding: .85rem 1rem;
+  background: #f7f9fb;
+  color: #5b6b7b;
+  font-size: .7rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.report-page tbody td {
+  padding: .85rem .75rem;
+  vertical-align: middle;
+}
+
+.report-page tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.report-page th[data-sort] {
+  cursor: pointer;
+  user-select: none;
+}
+
+.report-page th[data-sort]::after {
+  content: '\21C5';
+  margin-left: .35rem;
+  opacity: .45;
+  font-size: .8rem;
+}
+
+.report-page th[aria-sort="ascending"]::after  { content: '\2191'; opacity: 1; color: #0a86a3; }
+.report-page th[aria-sort="descending"]::after { content: '\2193'; opacity: 1; color: #0a86a3; }
+
+.fin-sub {
+  display: block;
+  margin-top: .15rem;
+  color: #5b6b7b;
+  font-size: .8rem;
+  font-weight: 400;
+}
+
+.report-page td .row {
+  flex-wrap: nowrap;
+}
+
+#paymentRows td:nth-child(1) { width: 16%; }
+#paymentRows td:nth-child(2) { width: 15%; }
+#paymentRows td:nth-child(3) { width: 19%; }
+#paymentRows td:nth-child(4) { width: 10%; }
+#paymentRows td:nth-child(5) { width: 12%; }
+#paymentRows td:nth-child(6) { width: 15%; }
+#paymentRows td:nth-child(7) { width: 15%; text-align: right; }
+#paymentRows td:nth-child(7) .row { justify-content: flex-end; }
+
+.report-page td .btn {
+  white-space: nowrap;
+  max-width: 100%;
+  padding-inline: .75rem;
+}
+
+.fin-pill {
+  display: inline-block;
+  padding: .2rem .65rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fin-pill.tone-ok    { background: #dcfce7; color: #166534; }
+.fin-pill.tone-info  { background: #dbeafe; color: #1e40af; }
+.fin-pill.tone-warn  { background: #fef3c7; color: #92400e; }
+.fin-pill.tone-bad   { background: #fee2e2; color: #991b1b; }
+
+.fin-pill.tone-muted { background: #eef1f4; color: #475569; }
+
+
+/* ----- Payments tab ----- */
+.fin-pay-layout {
+  display: grid;
+  grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.report-page #paymentForm .btn.full {
+  margin-top: 1.25rem;
+  background: #0f6f8a;
+}
+
+.report-page #paymentForm .btn.full:hover {
+  background: #0b5a71;
+}
+
+.report-page input[readonly] {
+  background: #f3f6f8;
+  color: #475569;
+}
+
+.report-page select:disabled {
+  background: #fff;
+  color: var(--ink);
+  opacity: 1;
+}
+
+
+/* ----- Maliit na screen ----- */
+@media (max-width: 900px) {
+  .report-page .split {
+    grid-template-columns: 1fr;
+  }
+
+  .report-page .warehouse-areas + .split {
+    grid-template-columns: 1fr;
+  }
+
+  .dispatcher-board { grid-template-columns: 1fr; }
+
+  .warehouse-shipment-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .warehouse-shipment-layout .table-wrap table {
+    min-width: 620px;
+  }
+
+  .dispatcher-fleet-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .report-page .fin-row-main,
+  .fin-pay-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .report-page .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fin-tools {
+    justify-items: stretch;
+    width: 100%;
+  }
+
+  .fin-tools input {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .report-page .warehouse-areas + .split .table-wrap table {
+    min-width: 620px;
+  }
+
+  .dispatcher-fleet-roster { grid-template-columns: 1fr; }
+
+  .report-page .stats-grid,
+  .fin-mini {
+    grid-template-columns: 1fr;
+  }
+
+  .report-page main {
+    padding: 1rem .75rem 2.5rem;
+  }
+}

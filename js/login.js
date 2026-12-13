@@ -1,33 +1,39 @@
-// login.js - ang mga nangyayari sa login page
+// login.js - boi, dito nagaganap ang sign-in flow ng login page.
+// Una password/Employee ID/Email; pag staff, susunod na lalabas ang OTP step.
 
 // ===== MGA BAGAY SA PAGE =====
 const form = document.getElementById('loginForm');
 const msg = document.getElementById('msg');
 const loginBtn = document.getElementById('loginBtn');
-const revealBox = document.getElementById('revealBox');
-const revealPassword = document.getElementById('revealPassword');
-const revealCountdown = document.getElementById('revealCountdown');
+const otpForm = document.getElementById('staffOtpForm');
+const otpInput = document.getElementById('staffOtp');
+const otpMsg = document.getElementById('otpMsg');
+const verifyOtpBtn = document.getElementById('verifyOtpBtn');
+const resendOtpBtn = document.getElementById('resendOtpBtn');
+
+let pendingStaffEmail = '';
+let resendOtpCooldownTimer = null;
 
 // ===== MGA SETTING =====
 const MAX_FAILED_ATTEMPTS = 5;      // ilang beses pwedeng magkamali
 const LOCKOUT_SECONDS = 30;         // gaano katagal maghihintay pagkatapos
-const REVEAL_SECONDS = 10;          // gaano katagal makikita ang temporary password
 
 let failedAttempts = 0;
 let lockedUntil = 0;
-let revealTimer = null;
+let lockoutTimer = null;
 
 
 // ===== KUNG NAKA-LOGIN NA, SKIP ANG FORM =====
 async function skipLoginIfLoggedIn() {
     const me = await getProfile();
     if (me) {
-        location.replace(ROLE_HOME[me.role_name]);
+        location.replace(me.must_change ? 'change-password.html' : ROLE_HOME[me.role_name]);
     }
 }
 
 
 // ===== NAKA-LOCK BA ANG USER? =====
+// Anti-spam konti: pag madaming maling attempt, pipigil muna sandali.
 // Ibabalik ang natitirang segundo, o 0 kung hindi naka-lock
 function secondsLeftInLockout() {
     if (Date.now() >= lockedUntil) return 0;
@@ -36,77 +42,40 @@ function secondsLeftInLockout() {
 
 
 // ===== BILANGIN ANG MALING TRY =====
+function updateLockoutCountdown() {
+    const secs = secondsLeftInLockout();
+    if (secs <= 0) {
+        clearInterval(lockoutTimer);
+        lockoutTimer = null;
+        loginBtn.disabled = false;
+        showMsg(msg, '', '');
+        return;
+    }
+
+    loginBtn.disabled = true;
+    showMsg(msg, `Too many attempts. Try again in ${secs} seconds.`, 'error');
+}
+
+function startLockoutCountdown() {
+    clearInterval(lockoutTimer);
+    updateLockoutCountdown();
+    lockoutTimer = setInterval(updateLockoutCountdown, 1000);
+}
+
 function countFailedAttempt() {
     failedAttempts++;
     if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
         lockedUntil = Date.now() + LOCKOUT_SECONDS * 1000;
         failedAttempts = 0;
+        startLockoutCountdown();
     }
-}
-
-
-// ===== TEMPORARY PASSWORD NG BAGONG EMPLEYADO =====
-// Itago ang kahon at burahin ang password sa screen
-function hideReveal() {
-    clearInterval(revealTimer);
-    revealTimer = null;
-    revealBox.hidden = true;
-    revealPassword.textContent = '';
-    revealCountdown.textContent = '';
-}
-
-// Ipakita ang password ng 10 segundo, tapos itago
-function showReveal(password) {
-    hideReveal();
-
-    let left = REVEAL_SECONDS;
-    revealPassword.textContent = password;
-    revealCountdown.textContent = `Hides in ${left} seconds`;
-    revealBox.hidden = false;
-
-    revealTimer = setInterval(() => {
-        left--;
-
-        if (left <= 0) {
-            hideReveal();
-            showMsg(msg, 'The temporary password is now hidden. Type it in the password field and sign in. To see it again, leave the password empty and press Sign in.', 'ok');
-            return;
-        }
-
-        revealCountdown.textContent = `Hides in ${left} second${left === 1 ? '' : 's'}`;
-    }, 1000);
-}
-
-// Employee ID lang ang tinype at walang password: hingin sa database ang temporary password
-async function revealTemporaryPassword(employeeId) {
-    loginBtn.disabled = true;
-    const { data, error } = await sb.rpc('reveal_temp_password', { p_employee_no: employeeId });
-    loginBtn.disabled = false;
-
-    if (error || !data) {
-        showMsg(msg, 'Could not check this ID right now. Please try again.', 'error');
-        return;
-    }
-
-    if (data.status === 'ok') {
-        showMsg(msg, '', '');
-        showReveal(data.password);
-        return;
-    }
-
-    if (data.status === 'wait') {
-        showMsg(msg, `Please wait ${data.seconds} seconds before viewing it again.`, 'error');
-        return;
-    }
-
-    showMsg(msg, 'No temporary password is waiting for this ID. Enter your password, or ask your manager or an administrator if it has expired.', 'error');
 }
 
 
 // ===== KAPAG PININDOT ANG SIGN IN =====
+// Ito ang puhunan ng login form. Dito kinukuha ang details at tawag sa auth logic.
 async function handleLogin(event) {
     event.preventDefault();
-    hideReveal();
 
     // 1. Naka-lock ba?
     const secs = secondsLeftInLockout();
@@ -118,12 +87,6 @@ async function handleLogin(event) {
     // 2. Basahin ang form
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('password').value;
-
-    // Bagong empleyado: Employee ID lang (walang @) at walang password -> ipakita ang temporary password
-    if (email && !password && !email.includes('@')) {
-        await revealTemporaryPassword(email);
-        return;
-    }
 
     if (!email || !password) {
         showMsg(msg, 'Enter your email and password.', 'error');
@@ -137,6 +100,18 @@ async function handleLogin(event) {
 
     // 4. Mali ang login
     if (!result.ok) {
+        if (result.needsOtp) {
+            pendingStaffEmail = result.email;
+            form.hidden = true;
+            otpForm.hidden = false;
+            otpInput.value = '';
+            otpInput.focus();
+            showMsg(msg, '', '');
+            showMsg(otpMsg, 'A 6-digit verification code was sent to your staff email.', 'ok');
+            startOtpResendCooldown();
+            return;
+        }
+
         countFailedAttempt();
         showMsg(msg, result.message, 'error');
         return;
@@ -147,6 +122,60 @@ async function handleLogin(event) {
     location.replace(ROLE_HOME[result.role]);
 }
 
+// OTP countdown: bawal mag-resend agad-agad, kaya hinihintay muna ang 60 seconds.
+function startOtpResendCooldown(seconds = 60) {
+    if (resendOtpCooldownTimer) clearInterval(resendOtpCooldownTimer);
+
+    let remaining = seconds;
+    resendOtpBtn.disabled = true;
+    resendOtpBtn.textContent = `Resend code (${remaining}s)`;
+
+    resendOtpCooldownTimer = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+            clearInterval(resendOtpCooldownTimer);
+            resendOtpCooldownTimer = null;
+            resendOtpBtn.disabled = false;
+            resendOtpBtn.textContent = 'Resend code';
+            return;
+        }
+        resendOtpBtn.textContent = `Resend code (${remaining}s)`;
+    }, 1000);
+}
+
+// Kapag sinubmit ang 6-digit code, verify na tapos redirect sa role dashboard.
+otpForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!pendingStaffEmail) return;
+
+    verifyOtpBtn.disabled = true;
+    const result = await verifyStaffOtp(pendingStaffEmail, otpInput.value.trim());
+    verifyOtpBtn.disabled = false;
+
+    if (!result.ok) {
+        showMsg(otpMsg, result.message, 'error');
+        return;
+    }
+
+    location.replace(ROLE_HOME[result.role]);
+});
+
+// Pindutan ng resend: padalan ulit ng bagong OTP at i-reset ang cooldown.
+resendOtpBtn.addEventListener('click', async () => {
+    if (!pendingStaffEmail) return;
+
+    resendOtpBtn.disabled = true;
+    const result = await resendStaffOtp(pendingStaffEmail);
+    if (!result.ok) {
+        resendOtpBtn.disabled = false;
+        showMsg(otpMsg, result.message, 'error');
+        return;
+    }
+
+    otpInput.value = '';
+    showMsg(otpMsg, 'A new 6-digit verification code was sent. It expires in 10 minutes.', 'ok');
+    startOtpResendCooldown();
+});
 
 // ===== SIMULA =====
 skipLoginIfLoggedIn();

@@ -1,6 +1,7 @@
 <!--manager/dashboard.html-->
 
 <!DOCTYPE html>
+<!-- Manager dashboard: reports, assignments, payments/overview, at complaint resolution dito. -->
 <html lang="en">
 
 <head>
@@ -14,6 +15,55 @@
   <!-- Dito galing ang lahat ng kulay at itsura (CSS file) -->
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/finance.css">
+
+  <!-- Ayos sa Active assignments: hati-hati ang lapad ng 5 columns, parehong design -->
+  <style>
+    .report-page [data-staff-panel="assignments"] .split .table-wrap th:nth-child(1),
+    .report-page [data-staff-panel="assignments"] .split .table-wrap td:nth-child(1) { width: 26%; }
+    .report-page [data-staff-panel="assignments"] .split .table-wrap th:nth-child(2),
+    .report-page [data-staff-panel="assignments"] .split .table-wrap td:nth-child(2) { width: 19%; }
+    .report-page [data-staff-panel="assignments"] .split .table-wrap th:nth-child(3),
+    .report-page [data-staff-panel="assignments"] .split .table-wrap td:nth-child(3) { width: 20%; }
+    .report-page [data-staff-panel="assignments"] .split .table-wrap th:nth-child(4),
+    .report-page [data-staff-panel="assignments"] .split .table-wrap td:nth-child(4) { width: 17%; }
+    .report-page [data-staff-panel="assignments"] .split .table-wrap th:nth-child(5),
+    .report-page [data-staff-panel="assignments"] .split .table-wrap td:nth-child(5) { width: 18%; }
+
+    .report-page [data-staff-panel="assignments"] .split .table-wrap th,
+    .report-page [data-staff-panel="assignments"] .split .table-wrap td {
+      padding-inline: .4rem;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .report-page [data-staff-panel="assignments"] .split .table-wrap td { font-size: .8rem; }
+    .report-page [data-staff-panel="assignments"] .split .table-wrap th { font-size: .65rem; letter-spacing: 0; }
+
+    .report-page [data-staff-panel="assignments"] .split .table-wrap .pill {
+      max-width: 100%;
+      font-size: .72rem;
+      white-space: normal;
+    }
+
+    .report-page [data-staff-panel="assignments"] .split .table-wrap,
+    .manager-rider-workload-table {
+      overflow-x: hidden;
+    }
+
+    .report-page [data-staff-panel="assignments"] .split .table-wrap table,
+    .manager-rider-workload-table table {
+      width: 100%;
+      min-width: 0;
+      table-layout: fixed;
+    }
+
+    .report-page [data-staff-panel="assignments"] .split .table-wrap td:nth-child(3) .pill {
+      display: inline-block;
+      text-align: left;
+    }
+  </style>
 </head>
 
 
@@ -22,7 +72,7 @@
   - data-role: dapat kapareho ng role ng user sa Supabase.
     Kung hindi pareho, hindi siya makakapasok sa page na ito.
 -->
-<body class="guarded staff-page" data-root="../" data-role="Operations Manager">
+<body class="guarded report-page" data-root="../" data-role="Operations Manager">
 
 
   <!-- ============================================= -->
@@ -32,7 +82,7 @@
 
     <!-- Pangalan ng website. Pag pinindot, babalik sa home -->
     <div class="topbar-title">
-      <h1 class="topbar-page-title">Operations overview</h1>
+      <a class="brand" href="../login.html" aria-label="DeLogistics">Operations management</a>
     </div>
 
     <div class="who">
@@ -71,13 +121,28 @@
     <!-- Ang data-tab dito ay dapat kapareho ng        -->
     <!-- data-staff-panel sa mga seksyon sa baba.      -->
     <!-- ============================================= -->
-    <nav class="tabs" id="staffTabs" aria-label="Staff dashboard sections">
-      <button type="button" data-tab="overview"    aria-selected="true">Overview</button>
-      <button type="button" data-tab="shipments"   aria-selected="false">Shipments</button>
-      <button type="button" data-tab="assignments" aria-selected="false">Assignments</button>
-      <button type="button" data-tab="payments"    aria-selected="false">Payments</button>
-      <button type="button" data-tab="cases"       aria-selected="false">Incidents &amp; complaints</button>
-      <button type="button" data-tab="admin"       aria-selected="false" hidden>Administration</button>
+    <nav class="tabs" id="staffTabs" role="tablist" aria-label="Management sections">
+      <button type="button" role="tab" data-tab="overview" aria-selected="true">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></i>
+        Overview
+      </button>
+      <button type="button" role="tab" data-tab="shipments" aria-selected="false">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></i>
+        Shipments
+      </button>
+      <button type="button" role="tab" data-tab="assignments" aria-selected="false">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="17.5" cy="19" r="1.5"/></svg></i>
+        Assignments
+      </button>
+      <button type="button" role="tab" data-tab="payments" aria-selected="false">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg></i>
+        Payments
+      </button>
+      <button type="button" role="tab" data-tab="cases" aria-selected="false">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3z"/><path d="M12 9v5m0 3h.01"/></svg></i>
+        Incidents &amp; complaints
+      </button>
+      <button type="button" role="tab" data-tab="admin" aria-selected="false" hidden>Administration</button>
     </nav>
 
 
@@ -115,14 +180,15 @@
 
           <div>
             <h2>All shipments</h2>
-            <p class="muted">Shipment visibility is enforced by Supabase Row Level Security.</p>
           </div>
 
-          <!-- Lagayan ng hahanapin -->
-          <label class="search-field">
-            <span class="sr-only">Search shipments</span>
-            <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
-          </label>
+          <div class="manager-report-tools">
+            <label class="search-field">
+              <span class="sr-only">Search shipments</span>
+              <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
+            </label>
+            <button class="btn small secondary" type="button" data-report-export="shipments">Download CSV</button>
+          </div>
 
         </div>
 
@@ -153,31 +219,36 @@
 
 
     <!-- ============================================= -->
-    <!-- TAB 3: ASSIGNMENTS                            -->
-    <!-- Mag-assign ng rider sa padala                 -->
+    <!-- TAB 3: ASSIGNMENTS (read-only report)         -->
     <!-- ============================================= -->
     <section data-staff-panel="assignments" class="staff-panel" hidden>
-
-      <div class="panel">
-        <h2>Assign a delivery rider</h2>
-
-        <form id="assignForm">
-
-          <!-- Piliin ang padala (pinupuno ng JS) -->
-          <label for="assignmentShipment">Shipment</label>
-          <select id="assignmentShipment" required></select>
-
-          <!-- Piliin ang rider (pinupuno ng JS) -->
-          <label for="assignmentRider">Rider</label>
-          <select id="assignmentRider" required></select>
-
-          <!-- Save button at mensahe pagkatapos mag-save -->
-          <button class="btn" id="assignBtn" type="submit">Assign rider</button>
-          <p id="assignmentMsg" class="msg" hidden></p>
-
-        </form>
+      <div class="split">
+        <div class="panel">
+          <h2>Active assignments</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tracking</th><th>Recipient</th><th>Status</th><th>Rider</th><th>Assigned</th></tr></thead>
+              <tbody id="managerAssignmentRows"></tbody>
+            </table>
+          </div>
+          <p id="emptyManagerAssignments" class="muted" hidden>No active assignments.</p>
+        </div>
+        <div class="panel manager-rider-workload">
+          <div class="panel-heading">
+            <div>
+              <h2>Rider workload</h2>
+            </div>
+            <button class="btn small secondary" type="button" data-report-export="assignments">Download CSV</button>
+          </div>
+          <div class="manager-rider-workload-table">
+            <table>
+              <thead><tr><th>Rider</th><th>Status</th><th>Active deliveries</th></tr></thead>
+              <tbody id="managerRiderRows"></tbody>
+            </table>
+          </div>
+          <p id="emptyManagerRiders" class="muted" hidden>No rider records to show.</p>
+        </div>
       </div>
-
     </section>
 
 
@@ -188,8 +259,18 @@
     <section data-staff-panel="payments" class="staff-panel" hidden>
 
       <div class="panel">
-        <h2>Payment report</h2>
-        <p class="muted">Read-only payment summary. Updates are limited to Finance Officers and Administrators.</p>
+        <div class="panel-heading">
+          <div>
+            <h2>Payment report</h2>
+          </div>
+          <div class="manager-report-tools">
+            <label class="search-field">
+              <span class="sr-only">Search payments</span>
+              <input id="paymentSearch" type="search" placeholder="Search tracking or recipient">
+            </label>
+            <button class="btn small secondary" id="paymentExport" type="button" data-report-export="payments">Download CSV</button>
+          </div>
+        </div>
 
         <!-- Table ng mga bayad -->
         <div class="table-wrap">
@@ -201,6 +282,7 @@
                 <th>Amount</th>
                 <th>Method</th>
                 <th>Status</th>
+                <th>Paid at</th>
               </tr>
             </thead>
 
@@ -223,7 +305,19 @@
     <section data-staff-panel="cases" class="staff-panel" hidden>
 
       <div class="panel">
-        <h2>Incidents &amp; complaints</h2>
+        <div class="panel-heading">
+          <div>
+            <h2>Incidents &amp; complaints</h2>
+          </div>
+          <div class="manager-report-tools">
+            <label class="search-field">
+              <span class="sr-only">Search cases</span>
+              <input id="caseSearch" type="search" placeholder="Search tracking, issue, or status">
+            </label>
+            <button class="btn small secondary" type="button" data-report-export="cases">Download CSV</button>
+          </div>
+        </div>
+        <div id="caseChips" class="chips" aria-label="Filter cases"></div>
 
         <!-- Table ng mga kaso -->
         <div class="table-wrap">

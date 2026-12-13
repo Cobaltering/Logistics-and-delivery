@@ -25,8 +25,8 @@
 :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 
 /* 5. Tables: hindi masisira ang layout sa maliit na screen */
-.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.table-wrap table { min-width: 560px; width: 100%; border-collapse: collapse; }
+.table-wrap { overflow-x: hidden; }
+.table-wrap table { width: 100%; border-collapse: collapse; }
 .table-wrap th { text-align: left; white-space: nowrap; }
 .table-wrap th, .table-wrap td { padding: .65rem .75rem; vertical-align: middle; }
 

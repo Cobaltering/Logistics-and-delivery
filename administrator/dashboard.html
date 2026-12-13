@@ -1,6 +1,7 @@
 <!--administrator/dashboard.html-->
 
 <!DOCTYPE html>
+<!-- Administrator dashboard: staff accounts, warehouse setup, shipment audit, at admin controls. -->
 <html lang="en">
 
 <head>
@@ -11,13 +12,14 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/admin.css">
 </head>
 
 <!--
   data-root="../"           : nasa loob ng folder ang page na ito
   data-role="Administrator" : role na puwedeng pumasok (dapat kapareho ng role sa Supabase)
 -->
-<body class="guarded staff-page" data-root="../" data-role="Administrator">
+<body class="guarded staff-page admin-page" data-root="../" data-role="Administrator">
 
   <!-- ================= TAAS NA BAR ================= -->
   <header class="topbar">
@@ -51,6 +53,14 @@
       <button type="button" data-tab="overview" aria-selected="true">Overview</button>
       <button type="button" data-tab="shipments" aria-selected="false">Shipments</button>
       <button type="button" data-tab="admin" aria-selected="false">Administration</button>
+      <div class="admin-sidebar-modules">
+        <p>SYSTEM MODULES</p>
+        <button type="button" data-admin-section="employeeAccountsSection">Employee Accounts</button>
+        <button type="button" data-admin-section="resetRequestsSection">Password Resets</button>
+        <button type="button" data-admin-section="warehousesSection">Warehouses &amp; Hubs</button>
+        <button type="button" data-admin-section="deliveryAreasSection">Delivery Areas &amp; Fees</button>
+        <button type="button" data-admin-section="auditSection">Audit Log</button>
+      </div>
     </nav>
 
 
@@ -60,32 +70,27 @@
       <!-- Mga bilang (nilalagay ng staff.js) -->
       <div id="stats" class="stats-grid"></div>
 
-      <div class="panel">
-        <h2>Security reminders</h2>
-        <ul class="check-list">
-          <li>Give each employee only the department access their work requires.</li>
-          <li>IDs of active or deactivated employees are never reused. Only a pending account that expires releases its ID.</li>
-          <li>Temporary passwords are never shown to administrators. New employees see theirs on the sign-in page for 10 seconds.</li>
-          <li>Customer accounts cannot be changed into staff accounts. Create a new employee account.</li>
-        </ul>
-      </div>
+      <div id="adminOverview" class="admin-overview"></div>
 
     </section>
 
 
     <!-- ================= TAB 2: SHIPMENTS (tingin lang) ================= -->
     <section data-staff-panel="shipments" class="staff-panel" hidden>
-      <div class="panel">
+      <div class="admin-shipments-layout">
+      <div class="panel admin-shipments-panel">
 
         <div class="panel-heading">
           <div>
             <h2>All shipments</h2>
-            <p class="muted">View-only. Riders are assigned by the Dispatcher.</p>
           </div>
-          <label class="search-field">
-            <span class="sr-only">Search shipments</span>
-            <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
-          </label>
+          <div class="admin-report-tools">
+            <label class="search-field">
+              <span class="sr-only">Search shipments</span>
+              <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
+            </label>
+            <button class="btn small secondary" type="button" data-admin-export="shipments">Export CSV</button>
+          </div>
         </div>
 
         <!-- Ang "Rider" column ay idinadagdag ng staff.js -->
@@ -107,23 +112,40 @@
         <p id="emptyShipments" class="muted" hidden>No shipments match your search.</p>
 
       </div>
+      <aside class="panel admin-shipment-snapshot">
+        <h2>System shipments</h2>
+        <dl>
+          <div><dt>Total shipments</dt><dd id="adminShipmentTotal">0</dd></div>
+          <div><dt>Active in transit</dt><dd id="adminShipmentActive">0</dd></div>
+          <div><dt>Delivered</dt><dd id="adminShipmentDelivered">0</dd></div>
+          <div><dt>Failed / issues</dt><dd id="adminShipmentIssues">0</dd></div>
+        </dl>
+      </aside>
+      </div>
     </section>
 
 
     <!-- ================= TAB 3: ADMINISTRATION ================= -->
     <section data-staff-panel="admin" class="staff-panel" hidden>
 
+      <!-- Magkatabi: create account (kaliwa) at password resets (kanan) -->
+      <div class="admin-top-row">
+
       <!-- Gumawa ng employee account -->
-      <div class="panel">
+      <div class="panel admin-create-panel">
 
         <h2>Create employee account</h2>
-        <p class="muted">The system assigns a role-based employee ID (for example RDR-001).</p>
 
         <form id="createStaffForm" class="form-grid">
 
           <div>
             <label for="newStaffName">Full name</label>
             <input id="newStaffName" maxlength="100" required>
+          </div>
+
+          <div>
+            <label for="newStaffEmail">Staff email</label>
+            <input id="newStaffEmail" type="email" autocomplete="email" maxlength="254" required>
           </div>
 
           <!-- Department = role. Ito ang magtatakda ng dashboard ng empleyado -->
@@ -146,12 +168,11 @@
 
       </div>
 
-      <div class="panel">
+      <div class="panel" id="resetRequestsSection">
 
         <div class="panel-heading">
           <div>
             <h2>Password reset requests</h2>
-            <p class="muted">Verify the employee in person or through a known contact before resetting.</p>
           </div>
           <button class="btn small secondary" id="refreshRequestsBtn" type="button">Refresh requests</button>
         </div>
@@ -175,11 +196,12 @@
 
       </div>
 
+      </div> <!-- end ng .admin-top-row -->
+
       <!-- Mga account ng empleyado (walang Customer dito) -->
-      <div class="panel">
+      <div class="panel" id="employeeAccountsSection">
 
         <h2>Employee accounts</h2>
-        <p class="muted">Department and warehouse are fixed when the account is created. Only the account status can be changed here. Deactivate former employees to preserve their shipment and audit history. Customers are not listed here.</p>
 
         <div class="admin-user-toolbar">
           <label class="admin-user-search" for="adminUserSearch">Search accounts
@@ -220,7 +242,7 @@
       </div>
 
       <!-- Magdagdag ng warehouse -->
-      <div class="panel">
+      <div class="panel" id="warehousesSection">
 
         <h2>Add warehouse</h2>
 
@@ -245,11 +267,21 @@
 
       </div>
 
+      <div class="panel" id="deliveryAreasSection">
+        <h2>Delivery areas &amp; fees</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Area</th><th>Delivery fee (PHP)</th><th>Status</th><th>Sort order</th><th></th></tr></thead>
+            <tbody id="deliveryZoneRows"></tbody>
+          </table>
+        </div>
+        <p id="emptyDeliveryZones" class="muted" hidden>No delivery areas are configured.</p>
+      </div>
+
       <!-- Audit log (talaan ng mga pagbabago) -->
-      <div class="panel">
+      <div class="panel" id="auditSection">
 
         <h2>Audit log</h2>
-        <p class="muted">Recent inserts, updates, and deletes on tracked records.</p>
 
         <div class="table-wrap audit-log-scroll">
           <table>
@@ -289,6 +321,7 @@
   <script src="../js/auth.js"></script>
   <script src="../js/dashboard-shell.js"></script>
   <script src="../js/staff.js"></script>
+  <script src="../js/status-badges.js"></script>
 
 </body>
 </html>

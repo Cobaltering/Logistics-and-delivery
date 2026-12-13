@@ -1,6 +1,7 @@
 <!--dispatcher/dashboard.html-->
 
 <!DOCTYPE html>
+<!-- Dispatcher dashboard: shipment overview, rider assignment, at case handling dito. -->
 <html lang="en">
 
 <!-- ================= HEAD ================= -->
@@ -11,16 +12,16 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/ui-fixes.css">
-  <link rel="stylesheet" href="../css/staff-ui.css">
+  <link rel="stylesheet" href="../css/finance.css">
 </head>
 
 <!-- data-role dapat tugma sa role ng user sa Supabase. Dito nakadepende ang js/staff.js -->
-<body class="guarded staff-page" data-root="../" data-role="Dispatcher">
+<body class="guarded report-page" data-root="../" data-role="Dispatcher">
 
   <!-- ================= TOP BAR: logo, pangalan, Sign out ================= -->
   <header class="topbar">
     <div class="topbar-title">
-      <h1 class="topbar-page-title">Dispatch center</h1>
+      <a class="brand" href="../login.html" aria-label="DeLogistics">Dispatch center</a>
     </div>
     <div class="who">
       <span id="staffRoleLabel" class="staff-role"></span>
@@ -45,13 +46,25 @@
 
     <!-- ================= MGA TAB ================= -->
     <!-- Ang staff.js ang magtatago ng mga tab na hindi para sa Dispatcher -->
-    <nav class="tabs" id="staffTabs" role="tablist" aria-label="Staff dashboard sections">
-      <button type="button" role="tab" data-tab="overview"    aria-selected="true">Overview</button>
-      <button type="button" role="tab" data-tab="shipments"   aria-selected="false" tabindex="-1">Shipments</button>
-      <button type="button" role="tab" data-tab="assignments" aria-selected="false" tabindex="-1">Assignments</button>
-      <button type="button" role="tab" data-tab="payments"    aria-selected="false" tabindex="-1" hidden>Payments</button>
-      <button type="button" role="tab" data-tab="cases"       aria-selected="false" tabindex="-1">Incidents &amp; complaints</button>
-      <button type="button" role="tab" data-tab="admin"       aria-selected="false" tabindex="-1" hidden>Administration</button>
+    <nav class="tabs" id="staffTabs" role="tablist" aria-label="Dispatcher sections">
+      <button type="button" role="tab" data-tab="overview" aria-selected="true">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></i>
+        Overview
+      </button>
+      <button type="button" role="tab" data-tab="shipments" aria-selected="false" tabindex="-1">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></i>
+        Shipments
+      </button>
+      <button type="button" role="tab" data-tab="assignments" aria-selected="false" tabindex="-1">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="17.5" cy="19" r="1.5"/></svg></i>
+        Assignments
+      </button>
+      <button type="button" role="tab" data-tab="payments" aria-selected="false" tabindex="-1" hidden>Payments</button>
+      <button type="button" role="tab" data-tab="cases" aria-selected="false" tabindex="-1">
+        <i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3z"/><path d="M12 9v5m0 3h.01"/></svg></i>
+        Incidents &amp; complaints
+      </button>
+      <button type="button" role="tab" data-tab="admin" aria-selected="false" tabindex="-1" hidden>Administration</button>
     </nav>
 
     <!-- ================= TAB: OVERVIEW ================= -->
@@ -60,15 +73,6 @@
       <!-- Mga bilang (nilalagay ng staff.js) -->
       <div id="stats" class="stats-grid"></div>
 
-      <!-- Mga dapat gawin -->
-      <div class="panel">
-        <h2>Dispatch priorities</h2>
-        <ul class="check-list">
-          <li>Assign active shipments to available delivery riders.</li>
-          <li>Review failed deliveries and customer complaints.</li>
-          <li>Keep tracking events current and report suspicious shipments.</li>
-        </ul>
-      </div>
     </section>
 
     <!-- ================= TAB: SHIPMENTS ================= -->
@@ -79,12 +83,14 @@
         <div class="panel-heading">
           <div>
             <h2>All shipments</h2>
-            <p class="muted">Search a shipment, inspect its tracking history, or start an assignment.</p>
           </div>
-          <label class="search-field">
-            <span class="sr-only">Search shipments</span>
-            <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
-          </label>
+          <div class="manager-report-tools">
+            <label class="search-field">
+              <span class="sr-only">Search shipments</span>
+              <input id="shipmentSearch" type="search" placeholder="Search tracking or recipient">
+            </label>
+            <button class="btn small secondary" type="button" data-report-export="shipments">Download CSV</button>
+          </div>
         </div>
 
         <!-- Table ng shipments -->
@@ -112,7 +118,6 @@
     <section data-staff-panel="assignments" class="staff-panel" hidden>
       <div class="panel">
         <h2>Assign a rider</h2>
-        <p class="muted">Use this for the pickup trip and again for the delivery trip. Reassigning a shipment closes its previous active assignment.</p>
 
         <form id="assignForm" class="form-grid">
           <div>
@@ -144,7 +149,16 @@
     <!-- ================= TAB: INCIDENTS AT COMPLAINTS ================= -->
     <section data-staff-panel="cases" class="staff-panel" hidden>
       <div class="panel">
-        <h2>Incidents &amp; complaints</h2>
+        <div class="panel-heading">
+          <div>
+            <h2>Incidents &amp; complaints</h2>
+          </div>
+          <label class="search-field">
+            <span class="sr-only">Search incidents and complaints</span>
+            <input id="caseSearch" type="search" placeholder="Search tracking, issue, or status">
+          </label>
+        </div>
+        <div id="caseChips" class="chips" aria-label="Filter case reports"></div>
 
         <div class="table-wrap">
           <table>

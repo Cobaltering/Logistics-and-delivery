@@ -507,6 +507,20 @@ input:user-invalid {
    6. TABLE AT STATUS BADGE
    ===================================================== */
 
+/* Compact shipment date and time */
+.booked-date {
+  display: inline-flex;
+  min-width: 8.25rem;
+  flex-direction: column;
+  gap: .15rem;
+  white-space: nowrap;
+}
+
+.booked-date small {
+  color: var(--slate);
+  font-size: .78rem;
+}
+
 /* Kapag mas malapad ang table, pwedeng i-scroll */
 .table-wrap {
   overflow-x: auto;
@@ -566,7 +580,9 @@ tbody tr.clickable:hover {
 
 /* Kulay ng badge sa bawat status */
 .st-created {
-  background: #e8eef4;
+  border-color: #f5b83d;
+  background: #fff0c9;
+  color: #7c4a03;
 }
 
 .st-picked-up {
@@ -641,8 +657,32 @@ tbody tr.clickable:hover {
 .tl-head {
   display: flex;
   gap: .5rem;
-  align-items: center;
-  flex-wrap: wrap;
+  align-items: baseline;
+  flex-wrap: nowrap;
+}
+
+.tl-head strong {
+  flex: 0 1 auto;
+}
+
+.tl-head .muted {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .tl-head { flex-wrap: wrap; }
+}
+
+.tl-head.tl-in-transit {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-items: end;
+  column-gap: .5rem;
+}
+
+.tl-head.tl-in-transit strong {
+  line-height: 1.35;
 }
 
 
@@ -675,6 +715,45 @@ dialog {
 /* Madilim na likod ng popup */
 dialog::backdrop {
   background: rgba(18, 38, 58, .5);
+}
+
+.logout-dialog {
+  max-width: 410px;
+  color: var(--ink);
+}
+
+.logout-dialog-content h2 {
+  margin-bottom: .4rem;
+  font-size: 1.35rem;
+}
+
+.logout-dialog-content .eyebrow {
+  margin: 0 0 .35rem;
+}
+
+.logout-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .65rem;
+  margin-top: 1.25rem;
+}
+
+.btn.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--white);
+}
+
+.btn.danger:hover {
+  background: #8f1d17;
+  border-color: #8f1d17;
+}
+
+.staff-account-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .45rem;
+  white-space: nowrap;
 }
 
 
@@ -950,7 +1029,7 @@ dialog::backdrop {
 /* Pamagat sa loob ng panel */
 .panel-heading {
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1rem;
@@ -1973,6 +2052,39 @@ body[data-role="Operations Manager"] .stat-card:nth-child(4) { border-top-color:
 .attention strong {
   font-family: var(--font-head);
   font-size: 1.4rem;
+}
+
+.manager-report-card,
+.manager-report-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.manager-report-card h2,
+.manager-report-card p { margin-bottom: 0; }
+.manager-report-tools { justify-content: flex-end; flex-wrap: nowrap; }
+.manager-report-tools .search-field { min-width: min(16rem, 100%); }
+
+.manager-volume-list { display: grid; gap: .9rem; margin-top: 1.25rem; }
+.manager-volume-row > div { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .35rem; }
+.manager-volume-row > div span { overflow-wrap: anywhere; }
+.manager-volume-row > div strong { flex: 0 0 auto; }
+.manager-volume-track { display: block; height: .55rem; overflow: hidden; border-radius: 999px; background: var(--line); }
+.manager-volume-track i { display: block; height: 100%; border-radius: inherit; background: var(--route); }
+
+.manager-feed { display: grid; gap: .55rem; max-height: 24rem; overflow-y: auto; margin: 1rem 0 0; padding: 0; list-style: none; }
+.manager-feed-item { display: grid; gap: .3rem; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.manager-feed-item > div { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.manager-feed-item > span,
+.manager-feed-item time { color: var(--slate); font-size: .85rem; }
+.manager-feed-item time { justify-self: end; }
+
+@media (max-width: 640px) {
+  .manager-report-card,
+  .manager-report-tools { align-items: stretch; flex-direction: row; flex-wrap: wrap; }
+  .manager-report-tools .search-field { width: 100%; }
 }
 
 @media (max-width: 900px) {

@@ -1,6 +1,7 @@
 <!-- ================ Customer Dashboard =================== -->
 
 <!DOCTYPE html>
+<!-- Customer dashboard: booking, tracking, complaints, profile, at account actions dito nakaayos. -->
 <html lang="en">
 
 <!-- ================= HEAD ================= -->
@@ -10,6 +11,8 @@
   <title>My shipments - DeLogistics</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/customer.css">
   <style>
     /* Breakdown ng shipping fee */
     .fee-lines { list-style: none; margin: .75rem 0; padding: 0; }
@@ -20,37 +23,53 @@
 </head>
 
 <!-- "guarded" = nakatago ang page hanggang makumpirmang Customer ang user -->
-<body class="guarded customer-page" data-root="../">
+<body class="guarded report-page customer-dashboard" data-root="../">
 
-  <!-- ================= TOP BAR: pangalan at Sign out ================= -->
-  <header class="topbar">
-    <div class="topbar-title">
-      <h1 id="customerPageTitle" class="topbar-page-title">My shipments</h1>
-    </div>
-    <div class="who">
-      <span id="userName"></span>
-      <button class="btn small secondary" id="logoutBtn" type="button">Sign out</button>
+  <header class="customer-topnav">
+    <div class="customer-topnav-inner">
+      <a class="customer-brand" href="../index.html" aria-label="DeLogistics home">
+        <span class="customer-brand-mark">DL</span>
+      </a>
+      <h1 class="customer-topbar-title" id="customerTopbarTitle">My shipments</h1>
+      <div class="customer-account"><span id="userName"></span><button class="btn small secondary" id="logoutBtn" type="button">Sign out</button></div>
     </div>
   </header>
-
-  <!-- ================= MGA TAB ================= -->
-  <nav class="tabs" role="tablist">
-    <button role="tab" aria-selected="true"  data-tab="list">My shipments</button>
-    <button role="tab" aria-selected="false" data-tab="new">New shipment</button>
-    <button role="tab" aria-selected="false" data-tab="updates">Updates &amp; help</button>
-    <button role="tab" aria-selected="false" data-tab="profile">My Profile</button>
+  <nav class="tabs customer-tabs" id="customerTabs" role="tablist" aria-label="Customer sections">
+    <button role="tab" aria-selected="true" data-tab="list"><i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></i>My shipments</button>
+    <button role="tab" aria-selected="false" data-tab="new"><i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></svg></i>New shipment</button>
+    <button role="tab" aria-selected="false" data-tab="updates"><i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg></i>Updates &amp; help <span class="customer-notice-count" id="customerUpdateCount" hidden>0</span></button>
+    <button role="tab" aria-selected="false" data-tab="profile"><i class="fin-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></i>My Profile</button>
   </nav>
 
   <main>
+    <section class="page-heading customer-page-heading">
+      <div>
+        <p class="eyebrow" id="customerPageEyebrow">CUSTOMER PORTAL</p>
+        <h1 id="customerPageTitle">Track &amp; manage your deliveries</h1>
+        <p class="muted" id="customerPageDescription">Monitor live delivery milestones, print waybills, or book a new pickup.</p>
+      </div>
+      <button class="btn" id="bookNewShipment" type="button">+ Book new shipment</button>
+    </section>
+    <p id="customerNotice" class="msg" hidden></p>
 
     <!-- ================= TAB 1: LISTAHAN NG SHIPMENTS ================= -->
     <section id="tab-list">
+      <div id="customerStats" class="stats-grid"></div>
+      <div id="latestShipmentCard" class="customer-latest-card"></div>
 
-      <!-- Table ng mga shipment -->
-      <div class="panel">
+      <div class="customer-shipment-layout">
+      <div class="panel customer-shipment-list">
         <h2>My shipments</h2>
-        <p class="muted">Select a shipment to see its full details and tracking history.</p>
         <p id="shipmentLoadMsg" class="msg" hidden></p>
+
+        <div class="customer-shipment-tools">
+          <label class="search-field">
+            <span class="sr-only">Search your shipments</span>
+            <input id="shipmentSearch" type="search" placeholder="Search tracking, recipient, or area">
+          </label>
+          <button class="btn small secondary" id="refreshShipments" type="button">Refresh</button>
+        </div>
+        <div id="shipmentChips" class="chips" aria-label="Filter shipments"></div>
 
         <div class="table-wrap">
           <table>
@@ -71,20 +90,22 @@
         <!-- Lalabas kung walang shipment -->
         <p id="emptyList" class="muted" hidden>No shipments yet. Open "New shipment" to book your first one.</p>
       </div>
-
-      <!-- Detalye at tracking (lalabas kapag may pinindot na row) -->
-      <div class="panel" id="trackPanel" hidden>
+      <aside class="panel customer-shipment-details" id="trackPanel">
+        <h2>Shipment details</h2>
         <div id="trackBody"></div>
+      </aside>
       </div>
     </section>
 
     <!-- ================= TAB 2: MAG-BOOK NG BAGONG SHIPMENT ================= -->
     <section id="tab-new" hidden>
-
+      <div class="customer-booking-layout">
       <div class="panel" id="bookingPanel">
-        <h2>New shipment</h2>
+        <h2>Create a new shipment</h2>
 
-        <form id="shipForm" novalidate>
+        <form id="shipForm" class="customer-booking-form" novalidate>
+          <div class="customer-booking-fields">
+          <h3>1. Recipient &amp; Addresses</h3>
 
           <!-- Pangalan at mobile ng tatanggap -->
           <div class="grid-2">
@@ -110,6 +131,7 @@
             </div>
           </div>
 
+          <h3>2. Delivery Area &amp; Package</h3>
           <div class="grid-2">
             <div>
               <label for="delivery_zone">Delivery area</label>
@@ -134,8 +156,6 @@
             </div>
           </div>
 
-          <h3 style="margin-top:1.25rem">Package</h3>
-
           <div class="grid-2">
             <div>
               <label for="pkg_qty">Number of boxes</label>
@@ -147,21 +167,25 @@
             </div>
           </div>
 
-          <!-- Bayad: COD lang -->
-          <h3 style="margin-top:1.25rem">Payment</h3>
-          <p>Cash on delivery (COD).</p>
+          </div>
 
-          <!-- Shipping fee (kinukuha sa database, kaya laging tama) -->
+          <aside class="customer-fee-panel">
+          <p class="eyebrow">LIVE RATE ESTIMATE</p>
+          <h2>COD Fare Summary</h2>
           <div class="fee-box" aria-live="polite">
             <ul class="fee-lines" id="feeLines" hidden></ul>
-            <p class="muted" id="feeNote">Enter the weight, number of boxes, and delivery area to see your fee.</p>
+            <p class="muted" id="feeNote"></p>
           </div>
-          <p class="muted">Shipping: ₱80 base (includes the first kg and one box), plus ₱25 for each additional kg and ₱20 for each additional box. The delivery fee depends on the delivery area.</p>
+          <div class="customer-rate-formula"><span>Rate formula</span><strong>₱80 base (first kg &amp; box) + ₱25 per extra kg + ₱20 per extra box + area fee</strong></div>
+          </aside>
 
           <!-- Button at message -->
-          <button class="btn full" id="shipBtn" type="submit">Book shipment</button>
-          <p id="shipMsg" class="msg" hidden></p>
+          <div class="customer-booking-submit">
+            <button class="btn" id="shipBtn" type="submit">Book shipment</button>
+            <p id="shipMsg" class="msg" hidden></p>
+          </div>
         </form>
+      </div>
       </div>
 
       <!-- Lalabas pagkatapos mag-book: detalye ng nagawang shipment -->
@@ -170,12 +194,11 @@
     </section>
 
     <!-- ================= TAB 3: UPDATES AT COMPLAINTS ================= -->
-    <section id="tab-updates" hidden>
+    <section id="tab-updates" class="customer-updates-layout" hidden>
 
       <!-- Mga notification -->
       <div class="panel">
         <h2>Shipment updates</h2>
-        <p class="muted">Notifications are created when a tracking event is added.</p>
         <div id="notificationList"></div>
       </div>
 
@@ -188,7 +211,15 @@
           <select id="complaintShipment" required></select>
 
           <label for="complaintSubject">Subject</label>
-          <input id="complaintSubject" maxlength="120" required>
+          <select id="complaintSubject" required>
+            <option value="">Choose a complaint subject</option>
+            <option value="Delayed delivery">Delayed delivery</option>
+            <option value="Damaged parcel">Damaged parcel</option>
+            <option value="Missing item">Missing item</option>
+            <option value="Payment/COD">Payment/COD</option>
+            <option value="Rider concern">Rider concern</option>
+            <option value="Other">Other</option>
+          </select>
 
           <label for="complaintDescription">How can we help?</label>
           <textarea id="complaintDescription" maxlength="2000" required></textarea>
@@ -216,10 +247,20 @@
     </section>
 
     <!-- ================= TAB 4: PROFILE ================= -->
-    <section id="tab-profile" hidden>
+    <section id="tab-profile" class="customer-profile-layout" hidden>
+      <aside class="panel customer-profile-summary">
+        <div class="customer-profile-summary-head">
+          <h2 id="customerProfileName">Customer</h2>
+          <p id="customerProfileEmail" class="muted"></p>
+        </div>
+        <div class="customer-profile-summary-body">
+          <div><span>Total shipments</span><strong id="profileShipmentCount">0</strong></div>
+          <div><span>Delivered</span><strong id="profileDeliveredCount">0</strong></div>
+          <div><span>Account security</span><p class="muted">Keep your account password up to date.</p><a class="btn small secondary" href="../change-password.html">Change password</a></div>
+        </div>
+      </aside>
       <div class="panel">
         <h2>My profile</h2>
-        <p class="muted">You can change your name. Your login email stays the same.</p>
 
         <form id="customerProfileForm" class="form-grid" novalidate>
           <div>
@@ -283,10 +324,13 @@
     /* ===== 1. MGA VARIABLE AT TULONG ===== */
     let me = null;             // impormasyon ng nakalogin
     let customerId = null;     // ID ng customer (kailangan sa pag-save)
-    let shipmentsById = {};    // shipment_id -> shipment (kasama ang package at bayad)
+    let customerShipments = [];
+    let openComplaintShipmentIds = new Set();
+    let customerShipmentFilter = 'all';
+    let shipmentsById = {};    // Shipment ID pataas sa shipment data (kasama ang package at bayad)
     let selectedId = null;     // shipment na nakabukas sa detalye
     let cancelTarget = null;   // shipment na kino-cancel
-    let zonesById = {};        // zone_id -> { name, fee } (delivery areas)
+    let zonesById = {};        // Zone ID pataas sa pangalan at fee ng delivery area
 
     const $ = id => document.getElementById(id);
 
@@ -296,8 +340,7 @@
     // Pangalan ng status na makikita ng customer
     const CUSTOMER_STATUS = {
       'Created':          'Pending pickup',
-      'Picked Up':        'Picked up',
-      'In Transit':       'In transit',
+      'In Transit':       'In transit to warehouse',
       'At Warehouse':     'At warehouse',
       'Out for Delivery': 'Out for delivery',
       'Delivered':        'Delivered',
@@ -315,8 +358,7 @@
     // Mga hakbang ng padala (para sa progress)
     const STAGES = [
       ['Created',          'Pending pickup'],
-      ['Picked Up',        'Picked up'],
-      ['In Transit',       'In transit'],
+      ['In Transit',       'In transit to warehouse'],
       ['At Warehouse',     'At warehouse'],
       ['Out for Delivery', 'Out for delivery'],
       ['Delivered',        'Delivered']
@@ -334,6 +376,8 @@
       $('logoutBtn').addEventListener('click', logoutUser);
       $('customerFullName').value = me.full_name;
       $('customerLoginId').textContent = me.email;
+      $('customerProfileName').textContent = me.full_name;
+      $('customerProfileEmail').textContent = me.email;
 
       // Hanapin ang customer ID
       const { data } = await sb.from('customers').select('customer_id').eq('user_id', me.user_id).single();
@@ -351,21 +395,44 @@
 
     /* ===== 3. PAGLIPAT NG TAB ===== */
     function showTab(name) {
-      document.querySelectorAll('.tabs button').forEach(button => {
+      document.querySelectorAll('#customerTabs button').forEach(button => {
         button.setAttribute('aria-selected', String(button.dataset.tab === name));
       });
       ['list', 'new', 'updates', 'profile'].forEach(tab => {
         $('tab-' + tab).hidden = tab !== name;
       });
-      $('customerPageTitle').textContent = document.querySelector(`.tabs button[data-tab="${name}"]`).textContent.trim();
+      const copy = {
+        list: ['CUSTOMER PORTAL', 'Monitor live delivery milestones, print waybills, or book a new pickup.'],
+        new: ['BOOKING DESK', 'Enter recipient details, select a delivery area, and get an instant COD quote.'],
+        updates: ['NOTIFICATIONS & SUPPORT', 'Follow shipment alerts and contact our operations team about an order.'],
+        profile: ['ACCOUNT SETTINGS', 'Keep your contact details and default pickup information up to date.']
+      }[name];
+      $('customerTopbarTitle').textContent = {
+        list: 'My shipments',
+        new: 'New shipment',
+        updates: 'Updates & help',
+        profile: 'My Profile'
+      }[name];
+      $('customerPageEyebrow').textContent = copy[0];
+      $('customerPageDescription').textContent = copy[1];
+      $('bookNewShipment').hidden = name === 'new';
 
       // Kapag binuksan ang "Updates & help", kunin ulit ang data
       if (name === 'updates') loadCustomerUpdates();
     }
 
-    document.querySelectorAll('.tabs button').forEach(button => {
+    document.querySelectorAll('#customerTabs button').forEach(button => {
       button.addEventListener('click', () => showTab(button.dataset.tab));
     });
+    $('bookNewShipment').addEventListener('click', () => showTab('new'));
+    $('shipmentSearch').addEventListener('input', renderCustomerShipmentRows);
+    $('shipmentChips').addEventListener('click', event => {
+      const chip = event.target.closest('button[data-filter]');
+      if (!chip) return;
+      customerShipmentFilter = chip.dataset.filter;
+      renderCustomerShipmentRows();
+    });
+    $('refreshShipments').addEventListener('click', loadShipments);
 
 
     // Kunin ang mga delivery area at ilagay sa dropdown
@@ -391,7 +458,30 @@
 
 
     /* ===== 4. LISTAHAN NG SHIPMENTS ===== */
+    function formatCustomerBookedDate(iso) {
+      if (!iso) return '—';
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return '—';
+
+      const dateText = date.toLocaleDateString('en-PH', {
+        month: 'short', day: 'numeric', year: 'numeric'
+      });
+      const timeText = date.toLocaleTimeString('en-PH', {
+        hour: 'numeric', minute: '2-digit'
+      });
+
+      return `<span class="booked-date">${esc(dateText)}<small>${esc(timeText)}</small></span>`;
+    }
+
     const SHIPMENT_FIELDS = 'shipment_id, tracking_no, recipient_name, recipient_contact, pickup_address, delivery_address, status, created_at';
+    const CUSTOMER_SHIPMENT_FILTERS = [
+      ['all', 'All', null],
+      ['pending', 'Pending pickup', ['Created']],
+      ['progress', 'In progress', ['In Transit', 'At Warehouse', 'Out for Delivery']],
+      ['delivered', 'Delivered', ['Delivered']],
+      ['issues', 'Issues', ['Failed Delivery', 'Lost', 'Suspicious']],
+      ['cancelled', 'Cancelled', ['Cancelled']]
+    ];
 
     // Kunin at ipakita ang mga shipment ng customer
     // (kusa nang naka-filter ng database, sa kanya lang)
@@ -418,27 +508,10 @@
       }
 
       const shipments = data || [];
+      customerShipments = shipments;
       shipmentsById = Object.fromEntries(shipments.map(s => [s.shipment_id, s]));
-
-      // Ipakita ang "walang laman" kung wala
-      $('emptyList').hidden = shipments.length > 0;
-
-      // Row ng bawat shipment. May "Cancel" lang kung hindi pa napi-pickup.
-      tbody.innerHTML = shipments.map(s => {
-        const payment = s.payments?.[0];
-        const cancelButton = s.status === 'Created'
-          ? `<button class="btn small danger" type="button" data-cancel="${esc(s.shipment_id)}">Cancel</button>`
-          : '';
-        return `
-        <tr class="clickable" data-id="${esc(s.shipment_id)}" tabindex="0">
-          <td>${esc(s.tracking_no)}</td>
-          <td>${esc(s.recipient_name)}</td>
-          <td>${pill(s.status)}</td>
-          <td>${payment ? peso(payment.amount) : '—'}</td>
-          <td>${formatDate(s.created_at)}</td>
-          <td>${cancelButton}</td>
-        </tr>`;
-      }).join('');
+      renderCustomerShipmentRows();
+      renderCustomerSummary();
 
       // Ilagay din ang mga shipment sa dropdown ng complaint form
       populateComplaintShipments(shipments);
@@ -446,6 +519,100 @@
       // Kung may nakabukas na detalye, i-refresh (hal. pagkatapos mag-cancel)
       if (selectedId && shipmentsById[selectedId]) showTracking(selectedId, false);
     }
+
+    function renderCustomerShipmentRows() {
+      const filters = CUSTOMER_SHIPMENT_FILTERS;
+      $('shipmentChips').innerHTML = filters.map(([key, title, statuses]) => {
+        const count = statuses ? customerShipments.filter(shipment => statuses.includes(shipment.status)).length : customerShipments.length;
+        return `<button type="button" class="chip" data-filter="${key}" aria-pressed="${key === customerShipmentFilter}">${esc(title)} <span>${count}</span></button>`;
+      }).join('');
+
+      const filtered = filteredCustomerShipments();
+
+      $('shipmentRows').innerHTML = filtered.map(shipment => {
+        const payment = shipment.payments?.[0];
+        const cancelButton = shipment.status === 'Created'
+          ? `<button class="btn small danger" type="button" data-cancel="${esc(shipment.shipment_id)}">Cancel</button>`
+          : '';
+        return `<tr class="clickable" data-id="${esc(shipment.shipment_id)}" tabindex="0">
+          <td>${esc(shipment.tracking_no)}</td>
+          <td>${esc(shipment.recipient_name)}</td>
+          <td>${pill(shipment.status)}</td>
+          <td>${payment ? peso(payment.amount) : '—'}</td>
+          <td>${formatCustomerBookedDate(shipment.created_at)}</td>
+          <td>${cancelButton}</td>
+        </tr>`;
+      }).join('');
+
+      $('emptyList').textContent = customerShipments.length && ($('shipmentSearch').value.trim() || customerShipmentFilter !== 'all')
+        ? 'No shipments match your filters.'
+        : 'No shipments yet. Open "New shipment" to book your first one.';
+      $('emptyList').hidden = filtered.length > 0;
+    }
+
+    function filteredCustomerShipments() {
+      const selected = CUSTOMER_SHIPMENT_FILTERS.find(([key]) => key === customerShipmentFilter);
+      const statuses = selected?.[2];
+      const search = $('shipmentSearch').value.trim().toLowerCase();
+      return customerShipments.filter(shipment => {
+        if (statuses && !statuses.includes(shipment.status)) return false;
+        const text = `${shipment.tracking_no} ${shipment.recipient_name} ${shipment.status} ${shipment.delivery_zone || ''}`.toLowerCase();
+        return text.includes(search);
+      });
+    }
+
+    function renderCustomerSummary() {
+      const total = customerShipments.length;
+      const delivered = customerShipments.filter(shipment => shipment.status === 'Delivered').length;
+      const active = customerShipments.filter(shipment => ['Created', 'In Transit', 'At Warehouse', 'Out for Delivery'].includes(shipment.status)).length;
+      const completion = total ? Math.round((delivered / total) * 100) : 0;
+      const codValue = customerShipments.reduce((sum, shipment) => {
+        if (shipment.status === 'Cancelled') return sum;
+        return sum + Number(shipment.payments?.[0]?.amount || 0);
+      }, 0);
+      const weight = customerShipments.reduce((sum, shipment) =>
+        sum + (shipment.packages || []).reduce((packageSum, item) => packageSum + Number(item.weight_kg || 0), 0), 0);
+      if ($('profileShipmentCount')) $('profileShipmentCount').textContent = String(total);
+      if ($('profileDeliveredCount')) $('profileDeliveredCount').textContent = String(delivered);
+
+      const cards = [
+        ['Total shipments', total, `${weight.toLocaleString('en-PH', { minimumFractionDigits: 1, maximumFractionDigits: 2 })} kg shipped`, '◇'],
+        ['Active deliveries', active, 'Currently in motion', '↗'],
+        ['Delivered', delivered, `${completion}% completion rate`, '✓'],
+        ['Total COD value', peso(codValue), 'Excludes cancelled orders', '▤']
+      ];
+      $('customerStats').innerHTML = cards.map(([title, value, note, icon]) => `
+        <article class="fin-stat">
+          <div class="fin-stat-head"><span>${esc(title)}</span><i class="fin-stat-icon" aria-hidden="true">${icon}</i></div>
+          <strong>${esc(value)}</strong><small>${esc(note)}</small>
+        </article>`).join('');
+
+      const latestActive = customerShipments.find(shipment => !['Delivered', 'Cancelled'].includes(shipment.status));
+      const latest = latestActive || customerShipments[0];
+      if (!latest) {
+        $('latestShipmentCard').innerHTML = '<div><p class="eyebrow">LATEST ACTIVE SHIPMENT</p><h2>No active shipments</h2><p class="muted">Book a shipment to see its tracking progress here.</p></div>';
+        return;
+      }
+
+      const packageInfo = latest.packages?.[0];
+      const payment = latest.payments?.[0];
+      $('latestShipmentCard').innerHTML = `
+        <div class="customer-latest-head">
+          <div><p class="eyebrow">${latestActive ? 'LATEST ACTIVE SHIPMENT' : 'MOST RECENT SHIPMENT'}</p><h2>${esc(latest.tracking_no)}</h2><p class="muted">To ${esc(latest.recipient_name)}${latest.delivery_zone ? ` · ${esc(latest.delivery_zone)}` : ''}</p></div>
+          <div class="customer-latest-actions">${pill(latest.status)}<button class="btn small secondary" type="button" data-customer-track="${esc(latest.shipment_id)}">Track live</button></div>
+        </div>
+        <div class="customer-latest-data">
+          <div><span>Delivery area</span><strong>${esc(latest.delivery_zone || '—')}</strong></div>
+          <div><span>Package</span><strong>${packageInfo ? `${esc(packageInfo.description)} (${Number(packageInfo.quantity || 1)} box${Number(packageInfo.quantity || 1) === 1 ? '' : 'es'})` : '—'}</strong></div>
+          <div><span>COD amount</span><strong>${payment ? peso(payment.amount) : '—'}</strong></div>
+          <div><span>Booked on</span><strong>${formatDate(latest.created_at)}</strong></div>
+        </div>`;
+    }
+
+    $('latestShipmentCard').addEventListener('click', event => {
+      const button = event.target.closest('button[data-customer-track]');
+      if (button) showTracking(button.dataset.customerTrack);
+    });
 
     // Isang listener para sa lahat ng row: "Cancel" button o buksan ang detalye
     $('shipmentRows').addEventListener('click', event => {
@@ -474,13 +641,21 @@
       $('trackPanel').hidden = false;
       $('trackBody').innerHTML = '<p class="muted">Loading...</p>';
 
-      const { data, error } = await sb
-        .from('tracking_events')
-        .select('status, location, notes, created_at')
-        .eq('shipment_id', shipmentId)
-        .order('created_at', { ascending: true });
+      const [{ data, error }, assignmentResult] = await Promise.all([
+        sb.from('tracking_events')
+          .select('status, location, notes, created_at, users(full_name)')
+          .eq('shipment_id', shipmentId)
+          .order('created_at', { ascending: true }),
+        sb.from('delivery_assignments')
+          .select('riders(users(full_name))')
+          .eq('shipment_id', shipmentId)
+          .order('assigned_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+      ]);
 
-      $('trackBody').innerHTML = renderDetails(shipment, error ? null : (data || []));
+      const assignedRiderName = assignmentResult.data?.riders?.users?.full_name || '';
+      $('trackBody').innerHTML = renderDetails(shipment, error ? null : (data || []), assignedRiderName);
 
       if (scroll) $('trackPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -514,11 +689,11 @@
         <div><span>Delivery address</span>${esc(s.delivery_address)}${s.delivery_zone ? `<br><span class="muted">Area: ${esc(s.delivery_zone)}</span>` : ''}</div>
         <div><span>Package</span>${packageText}</div>
         <div><span>Payment</span>${paymentText}</div>
-        <div><span>Booked</span>${formatDate(s.created_at)}</div>
+        <div><span>Booked</span>${formatCustomerBookedDate(s.created_at)}</div>
       </div>`;
     }
 
-    // Progress: Pending pickup -> Picked up -> In transit -> At warehouse -> Out for delivery -> Delivered
+    // Progress: Pending pickup -> In transit -> At warehouse -> Out for delivery -> Delivered
     function renderStepper(status, events) {
       const latest = {};
       events.forEach(event => { latest[event.status] = event.created_at; });   // pinakabago ang mananaig
@@ -541,17 +716,27 @@
     }
 
     // Lahat ng nangyari sa padala (pinakaluma ang una, pinakabago ang may dilaw)
-    function renderEventLog(events) {
+    function renderEventLog(events, assignedRiderName = '') {
       if (!events.length) return '<p class="muted">No tracking events yet.</p>';
 
-      return '<ol class="timeline">' + events.map(event => `
+      const visibleEvents = events.filter(event => event.status !== 'Picked Up');
+      if (!visibleEvents.length) return '<p class="muted">No tracking events yet.</p>';
+
+      return '<ol class="timeline">' + visibleEvents.map(event => `
         <li>
-          <div class="tl-head">
-            <strong>${esc(label(event.status))}</strong>
+          <div class="tl-head${event.status === 'In Transit' ? ' tl-in-transit' : ''}">
+            ${event.status === 'In Transit'
+              ? '<strong>In Transit to<br>Warehouse</strong>'
+              : `<strong>${esc(label(event.status))}</strong>`}
             <span class="muted">${formatDate(event.created_at)}</span>
           </div>
-          ${event.location ? `<p>📍 ${esc(event.location)}</p>` : ''}
-          ${event.notes ? `<p>${esc(event.notes)}</p>` : ''}
+          ${['In Transit', 'Out for Delivery', 'Delivered'].includes(event.status)
+            ? `<p class="muted">By ${esc(event.users?.full_name || 'Staff')}</p>`
+            : ''}
+          ${event.status === 'At Warehouse'
+            ? '<p>Shipment arrived at warehouse</p>'
+            : (event.status !== 'In Transit' && event.location ? `<p>📍 ${esc(event.location)}</p>` : '')}
+          ${event.status !== 'In Transit' && event.status !== 'At Warehouse' && event.notes ? `<p>${esc(event.notes)}</p>` : ''}
         </li>`).join('') + '</ol>';
     }
 
@@ -560,7 +745,7 @@
       const lastOf = status => [...events].reverse().find(event => event.status === status);
 
       if (s.status === 'Created') {
-        return '<div class="notice-box">Waiting for a rider to pick up your package. You can still cancel until it is picked up.</div>';
+        return '<div class="notice-box">Waiting for a rider to collect your package. You can still cancel until the shipment is in transit.</div>';
       }
       if (s.status === 'Cancelled') {
         const cancelled = lastOf('Cancelled');
@@ -579,7 +764,7 @@
     }
 
     // Ang buong detalye ng shipment
-    function renderDetails(s, events) {
+    function renderDetails(s, events, assignedRiderName = '') {
       const eventList = events || [];
       const canCancel = s.status === 'Created';
 
@@ -599,7 +784,7 @@
         ${canCancel ? `<p><button class="btn danger" type="button" data-cancel="${esc(s.shipment_id)}">Cancel shipment</button></p>` : ''}
 
         <h3 style="margin-top:1.5rem">Tracking history</h3>
-        ${renderEventLog(eventList)}`;
+        ${renderEventLog(eventList, assignedRiderName)}`;
     }
 
 
@@ -665,7 +850,7 @@
       const zone = zonesById[$('delivery_zone').value];
 
       if (!(weight > 0) || !(quantity >= 1)) {
-        return clearFeePreview('Enter the weight, number of boxes, and delivery area to see your fee.');
+        return clearFeePreview('');
       }
 
       const ticket = ++feeRequest;
@@ -860,9 +1045,12 @@
 
     // Ilagay ang mga shipment ng customer sa dropdown ng complaint form
     function populateComplaintShipments(shipments) {
-      $('complaintShipment').innerHTML = shipments
-        .map(s => `<option value="${esc(s.shipment_id)}">${esc(s.tracking_no)} — ${esc(s.recipient_name)}</option>`)
-        .join('');
+      const availableShipments = shipments.filter(s => !openComplaintShipmentIds.has(s.shipment_id));
+      $('complaintShipment').innerHTML = availableShipments.length
+        ? availableShipments.map(s => `<option value="${esc(s.shipment_id)}">${esc(s.tracking_no)} — ${esc(s.recipient_name)}</option>`).join('')
+        : '<option value="">No shipments available for a new complaint</option>';
+
+      $('complaintBtn').disabled = availableShipments.length === 0;
     }
 
     // "Shipment X status updated to Created." -> "... to Pending pickup."
@@ -878,13 +1066,16 @@
           .eq('user_id', me.user_id)
           .order('created_at', { ascending: false }),
         sb.from('complaints')
-          .select('subject, status, created_at, shipments(tracking_no)')
+          .select('complaint_id, shipment_id, subject, message, status, resolution_note, created_at, shipments(tracking_no)')
           .order('created_at', { ascending: false })
       ]);
 
       // ----- Mga notification -----
       const notifications = notificationResult.data || [];
       const notificationList = $('notificationList');
+      const unreadCount = notifications.filter(item => !item.is_read).length;
+      $('customerUpdateCount').textContent = String(unreadCount);
+      $('customerUpdateCount').hidden = unreadCount === 0;
 
       if (notificationResult.error) {
         notificationList.innerHTML = '<p class="msg error">Could not load notifications.</p>';
@@ -894,24 +1085,60 @@
         notificationList.innerHTML = notifications.map(item => `
           <article class="notification-item">
             <strong>${esc(prettyMessage(item.message))}</strong>
-            <span class="muted">${formatDate(item.created_at)}</span>
+            <span class="muted">${formatCustomerBookedDate(item.created_at)}</span>
           </article>`).join('');
       }
 
       // ----- Mga complaint -----
       const complaints = complaintResult.data || [];
+      openComplaintShipmentIds = new Set(
+        complaints
+          .filter(item => ['Open', 'In Review'].includes(item.status) && item.shipment_id)
+          .map(item => item.shipment_id)
+      );
+      populateComplaintShipments(customerShipments);
 
       $('complaintRows').innerHTML = complaintResult.error
         ? ''
-        : complaints.map(item => `<tr>
-            <td>${esc(item.shipments?.tracking_no || '—')}</td>
-            <td>${esc(item.subject)}</td>
-            <td>${esc(item.status)}</td>
-            <td>${formatDate(item.created_at)}</td>
-          </tr>`).join('');
+        : complaints.map(item => {
+            const isResolved = item.status === 'Resolved';
+            const detailsId = `complaintDetails${item.complaint_id}`;
+            return `<tr>
+              <td>${esc(item.shipments?.tracking_no || '—')}</td>
+              <td>
+                ${esc(item.subject)}
+                <button class="btn small secondary complaint-resolution-toggle" type="button"
+                  data-complaint-details="${esc(detailsId)}" aria-expanded="false">View details</button>
+                <div class="complaint-resolution" id="${esc(detailsId)}" hidden>
+                  <strong>Your complaint</strong>
+                  <p>${esc(item.message || 'No complaint details recorded.')}</p>
+                  ${isResolved && item.resolution_note ? `
+                    <strong>Manager resolution</strong>
+                    <p>${esc(item.resolution_note)}</p>` : ''}
+                </div>
+              </td>
+              <td>${esc(item.status)}</td>
+              <td>${formatCustomerBookedDate(item.created_at)}</td>
+            </tr>`;
+          }).join('');
 
       $('emptyComplaints').hidden = !!complaintResult.error || complaints.length > 0;
     }
+
+    $('complaintRows').addEventListener('click', event => {
+      const detailsToggle = event.target.closest('[data-complaint-details]');
+      if (detailsToggle) {
+        const details = document.getElementById(detailsToggle.dataset.complaintDetails);
+        if (details) {
+          const isOpen = !details.hidden;
+          details.hidden = isOpen;
+          detailsToggle.setAttribute('aria-expanded', String(!isOpen));
+          detailsToggle.textContent = isOpen ? 'View details' : 'Hide details';
+        }
+        return;
+      }
+
+    });
 
     // Pag-submit ng complaint form
     $('complaintForm').addEventListener('submit', async event => {
@@ -925,6 +1152,10 @@
 
       if (!shipmentId || !subject || !description) {
         return showMsg(message, 'Select a shipment and complete both complaint fields.', 'error');
+      }
+
+      if (openComplaintShipmentIds.has(shipmentId)) {
+        return showMsg(message, 'You already have an open complaint for this shipment.', 'error');
       }
 
       button.disabled = true;

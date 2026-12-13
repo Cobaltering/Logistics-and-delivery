@@ -1,5 +1,6 @@
 // js/status-badges.js
-// Gagawing may kulay na badge ang status sa mga table.
+// Ito yung auto badge magic. Huhulihin nito ang status text sa table,
+// tapos lalagyan ng kulay kaya hindi na kailangang manual mag-badge sa HTML.
 // Ilagay lang AFTER staff.js:
 // <script src="../js/status-badges.js"></script>
 (function () {
@@ -12,6 +13,7 @@
 
   function norm(t) { return t.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' '); }
 
+  // Paikot sa mga table cell; pag kilalang status, gawing colored badge.
   function decorate(root) {
     root.querySelectorAll('td').forEach(function (td) {
       if (td.querySelector('.badge') || td.children.length) return;
@@ -26,6 +28,7 @@
     });
   }
 
+  // Mga table na gusto nating lagyan ng badge at bantayan kung may bagong row.
   ['shipmentRows', 'paymentRows', 'caseRows'].forEach(function (id) {
     var body = document.getElementById(id);
     if (!body) return;
