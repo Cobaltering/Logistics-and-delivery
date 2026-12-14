@@ -7,6 +7,40 @@
   background: #f4f7fb;
 }
 
+@keyframes dispatcher-panel-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.report-page [data-staff-panel]:not([hidden]) {
+  animation: dispatcher-panel-enter .22s ease-out both;
+}
+.report-page .panel,
+.report-page .btn,
+.dispatcher-rider-card,
+.dispatch-shipment-card {
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease, opacity .16s ease;
+}
+.dispatcher-rider-card:hover,
+.dispatch-shipment-card:hover {
+  box-shadow: 0 8px 22px rgba(16, 40, 61, .08);
+  transform: translateY(-1px);
+}
+.report-page .btn:hover {
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-page [data-staff-panel]:not([hidden]) { animation: none; }
+  .report-page .panel,
+  .report-page .btn,
+  .dispatcher-rider-card,
+  .dispatch-shipment-card { transition: none; }
+  .dispatcher-rider-card:hover,
+  .dispatch-shipment-card:hover,
+  .report-page .btn:hover { transform: none; }
+}
+
 /* Walang sidebar sa Finance: gumagamit ng pahalang na tabs */
 .report-page main {
   max-width: 1240px;
@@ -519,6 +553,114 @@
 
 
 /* ----- Chips, search, sort ----- */
+.report-page [data-staff-panel="shipments"] .fin-chips {
+  align-items: center;
+  gap: .5rem;
+  margin: .9rem 0;
+  padding: 0 0 1rem;
+  border-bottom: 1px solid #e3e9ef;
+}
+.report-page [data-staff-panel="shipments"] .fin-chip {
+  min-height: 38px;
+  padding: .42rem .78rem;
+  border: 1px solid #dbe3ea;
+  border-radius: 999px;
+  font-size: .86rem;
+  transition: border-color .16s ease, background-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.report-page [data-staff-panel="shipments"] .fin-chip:hover {
+  border-color: #10283d;
+  color: #10283d;
+  transform: translateY(-1px);
+}
+.report-page [data-staff-panel="shipments"] .fin-chip[aria-pressed="true"] {
+  border-color: #10283d;
+  background: #10283d;
+  border-radius: 999px;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(16, 40, 61, .16);
+}
+.report-page [data-staff-panel="shipments"] .fin-chip:focus:not(:focus-visible) {
+  outline: none;
+}
+.report-page [data-staff-panel="shipments"] .fin-chip:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+.report-page [data-staff-panel="shipments"] .fin-chip span {
+  min-width: 1.55rem;
+  height: 1.55rem;
+  display: inline-grid;
+  place-items: center;
+  margin-left: .15rem;
+  padding: 0 .38rem;
+  border-radius: 999px;
+  background: #eef2f6;
+  color: #5b6b7b;
+  font-size: .75rem;
+  line-height: 1;
+  text-align: center;
+}
+.report-page [data-staff-panel="shipments"] .fin-chip[aria-pressed="true"] span {
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+}
+.report-page [data-staff-panel="shipments"] .panel.fin-accent {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #e3e9ef;
+  border-top: 3px solid #0a86a3;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 40, 61, .04);
+}
+.report-page [data-staff-panel="shipments"] .fin-head {
+  align-items: center;
+}
+.report-page [data-staff-panel="shipments"] .fin-head h2 {
+  margin: 0;
+  font-size: 1.28rem;
+}
+.report-page [data-staff-panel="shipments"] .search-field {
+  width: min(280px, 100%);
+}
+.report-page [data-staff-panel="shipments"] .search-field input {
+  width: 100%;
+}
+.report-page [data-staff-panel="shipments"] .table-wrap {
+  width: 100%;
+  min-width: 0;
+}
+.report-page [data-staff-panel="shipments"] table {
+  width: 100%;
+  min-width: 720px;
+  table-layout: fixed;
+}
+.report-page [data-staff-panel="shipments"] th:nth-child(1),
+.report-page [data-staff-panel="shipments"] td:nth-child(1) { width: 24%; }
+.report-page [data-staff-panel="shipments"] th:nth-child(2),
+.report-page [data-staff-panel="shipments"] td:nth-child(2) { width: 19%; }
+.report-page [data-staff-panel="shipments"] th:nth-child(3),
+.report-page [data-staff-panel="shipments"] td:nth-child(3) { width: 18%; }
+.report-page [data-staff-panel="shipments"] th:nth-child(4),
+.report-page [data-staff-panel="shipments"] td:nth-child(4) { width: 19%; }
+.report-page [data-staff-panel="shipments"] th:nth-child(5),
+.report-page [data-staff-panel="shipments"] td:nth-child(5) { width: 20%; text-align: right; }
+.report-page [data-staff-panel="shipments"] .table-wrap {
+  overflow: hidden;
+  border: 1px solid #e3e9ef;
+  border-radius: 12px;
+  background: #fff;
+}
+.report-page [data-staff-panel="shipments"] thead th {
+  height: 52px;
+  padding: .75rem 1rem;
+  border-bottom: 1px solid #e3e9ef;
+}
+.report-page [data-staff-panel="shipments"] tbody td { overflow-wrap: anywhere; }
+.report-page [data-staff-panel="shipments"] tbody tr { transition: background-color .16s ease; }
+.report-page [data-staff-panel="shipments"] tbody tr:hover { background: #f0f8fc; }
+
 .fin-head {
   display: flex;
   flex-wrap: wrap;
@@ -685,15 +827,14 @@
   user-select: none;
 }
 
-.report-page th[data-sort]::after {
+.report-page [data-staff-panel="shipments"] th[data-sort]::after {
   content: '\21C5';
   margin-left: .35rem;
   opacity: .45;
   font-size: .8rem;
 }
-
-.report-page th[aria-sort="ascending"]::after  { content: '\2191'; opacity: 1; color: #0a86a3; }
-.report-page th[aria-sort="descending"]::after { content: '\2193'; opacity: 1; color: #0a86a3; }
+.report-page [data-staff-panel="shipments"] th[aria-sort="ascending"]::after { content: '\2191'; opacity: 1; color: #0a86a3; }
+.report-page [data-staff-panel="shipments"] th[aria-sort="descending"]::after { content: '\2193'; opacity: 1; color: #0a86a3; }
 
 .fin-sub {
   display: block;
@@ -770,6 +911,15 @@
 
 /* ----- Maliit na screen ----- */
 @media (max-width: 900px) {
+  .report-page [data-staff-panel="shipments"] .fin-chips {
+    flex-wrap: wrap;
+  }
+  .report-page [data-staff-panel="shipments"] .fin-chip {
+    flex: 0 1 auto;
+  }
+  .report-page [data-staff-panel="shipments"] .search-field {
+    width: 100%;
+  }
   .report-page .split {
     grid-template-columns: 1fr;
   }

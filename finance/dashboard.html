@@ -15,7 +15,7 @@
   <!-- Dito galing ang kulay at itsura. Ang finance.css ay para sa Finance lang -->
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/ui-fixes.css">
-  <link rel="stylesheet" href="../css/finance.css">
+  <link rel="stylesheet" href="../css/finance.css?v=20261214-final-filters">
 </head>
 
 
@@ -117,10 +117,10 @@
           <table>
             <thead>
               <tr>
-                <th>Tracking number</th>
-                <th>Recipient</th>
-                <th>Status</th>
-                <th>Booked</th>
+                <th data-sort="tracking">Tracking number</th>
+                <th data-sort="recipient">Recipient</th>
+                <th data-sort="status">Status</th>
+                <th data-sort="created">Booked</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -236,6 +236,7 @@
   <script src="../js/supabaseClient.js"></script>
   <script src="../js/auth.js"></script>
   <script src="../js/dashboard-shell.js"></script>
+  <script src="../js/finance.js"></script>
   <script src="../js/staff.js"></script>
 
 </body>

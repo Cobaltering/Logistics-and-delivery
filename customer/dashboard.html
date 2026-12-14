@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
   <link rel="stylesheet" href="../css/styles.css">
   <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/finance.css">
   <link rel="stylesheet" href="../css/customer.css">
   <style>
     /* Breakdown ng shipping fee */
@@ -67,6 +68,7 @@
             <span class="sr-only">Search your shipments</span>
             <input id="shipmentSearch" type="search" placeholder="Search tracking, recipient, or area">
           </label>
+          <button class="btn small secondary" id="exportShipments" type="button">Export CSV</button>
           <button class="btn small secondary" id="refreshShipments" type="button">Refresh</button>
         </div>
         <div id="shipmentChips" class="chips" aria-label="Filter shipments"></div>
@@ -75,11 +77,11 @@
           <table>
             <thead>
               <tr>
-                <th>Tracking no.</th>
-                <th>Recipient</th>
-                <th>Status</th>
-                <th>Total fee</th>
-                <th>Booked</th>
+                <th><button class="customer-sort" type="button" data-sort="tracking_no">Tracking no. <span aria-hidden="true">↕</span></button></th>
+                <th><button class="customer-sort" type="button" data-sort="recipient_name">Recipient <span aria-hidden="true">↕</span></button></th>
+                <th><button class="customer-sort" type="button" data-sort="status">Status <span aria-hidden="true">↕</span></button></th>
+                <th><button class="customer-sort" type="button" data-sort="total_fee">Total fee <span aria-hidden="true">↕</span></button></th>
+                <th><button class="customer-sort" type="button" data-sort="created_at">Booked <span aria-hidden="true">↕</span></button></th>
                 <th></th>
               </tr>
             </thead>
@@ -91,7 +93,7 @@
         <p id="emptyList" class="muted" hidden>No shipments yet. Open "New shipment" to book your first one.</p>
       </div>
       <aside class="panel customer-shipment-details" id="trackPanel">
-        <h2>Shipment details</h2>
+        <h2>Shipment Inspector</h2>
         <div id="trackBody"></div>
       </aside>
       </div>
@@ -100,9 +102,7 @@
     <!-- ================= TAB 2: MAG-BOOK NG BAGONG SHIPMENT ================= -->
     <section id="tab-new" hidden>
       <div class="customer-booking-layout">
-      <div class="panel" id="bookingPanel">
-        <h2>Create a new shipment</h2>
-
+      <div class="panel customer-booking-panel" id="bookingPanel">
         <form id="shipForm" class="customer-booking-form" novalidate>
           <div class="customer-booking-fields">
           <h3>1. Recipient &amp; Addresses</h3>
@@ -150,7 +150,7 @@
                 <option>Cosmetics</option>
                 <option>Books</option>
                 <option>Appliances</option>
-                      <option>Toys</option>
+                <option>Toys</option>
                 <option>Others</option>
               </select>
             </div>
@@ -159,25 +159,15 @@
           <div class="grid-2">
             <div>
               <label for="pkg_qty">Number of boxes</label>
-              <input id="pkg_qty" type="number" min="1" max="50" step="1" value="1" required>
+              <input id="pkg_qty" type="number" min="1" max="50" step="1" placeholder="Enter boxes" required>
             </div>
             <div>
               <label for="pkg_weight">Total weight (kg)</label>
-              <input id="pkg_weight" type="number" min="0.1" max="100" step="0.1" required>
+              <input id="pkg_weight" type="number" min="0.1" max="100" step="0.1" placeholder="Enter weight" required>
             </div>
           </div>
 
           </div>
-
-          <aside class="customer-fee-panel">
-          <p class="eyebrow">LIVE RATE ESTIMATE</p>
-          <h2>COD Fare Summary</h2>
-          <div class="fee-box" aria-live="polite">
-            <ul class="fee-lines" id="feeLines" hidden></ul>
-            <p class="muted" id="feeNote"></p>
-          </div>
-          <div class="customer-rate-formula"><span>Rate formula</span><strong>₱80 base (first kg &amp; box) + ₱25 per extra kg + ₱20 per extra box + area fee</strong></div>
-          </aside>
 
           <!-- Button at message -->
           <div class="customer-booking-submit">
@@ -186,6 +176,15 @@
           </div>
         </form>
       </div>
+      <aside class="customer-fee-panel">
+        <p class="eyebrow">LIVE RATE ESTIMATE</p>
+        <h2>COD Fare Summary</h2>
+        <div class="fee-box" aria-live="polite">
+          <ul class="fee-lines" id="feeLines" hidden></ul>
+          <p class="muted" id="feeNote"></p>
+        </div>
+        <div class="customer-rate-formula"><span>Rate formula</span><strong>₱80 base (first kg &amp; box) + ₱25 per extra kg + ₱20 per extra box + area fee</strong></div>
+      </aside>
       </div>
 
       <!-- Lalabas pagkatapos mag-book: detalye ng nagawang shipment -->
@@ -204,7 +203,7 @@
 
       <!-- Form ng complaint at listahan ng complaints -->
       <div class="panel">
-        <h2>Contact us about a shipment</h2>
+        <h2>Open a support ticket</h2>
 
         <form id="complaintForm" novalidate>
           <label for="complaintShipment">Shipment</label>
@@ -228,7 +227,7 @@
           <p id="complaintMsg" class="msg" hidden></p>
         </form>
 
-        <h3 style="margin-top:1.5rem">My complaints</h3>
+        <h3 style="margin-top:1.5rem">My support tickets</h3>
         <div class="table-wrap">
           <table>
             <thead>
@@ -327,6 +326,8 @@
     let customerShipments = [];
     let openComplaintShipmentIds = new Set();
     let customerShipmentFilter = 'all';
+    let customerShipmentSort = 'created_at';
+    let customerShipmentSortDirection = 'desc';
     let shipmentsById = {};    // Shipment ID pataas sa shipment data (kasama ang package at bayad)
     let selectedId = null;     // shipment na nakabukas sa detalye
     let cancelTarget = null;   // shipment na kino-cancel
@@ -390,6 +391,7 @@
 
       loadZones();
       loadShipments();
+      loadCustomerUpdates();
     })();
 
 
@@ -403,7 +405,7 @@
       });
       const copy = {
         list: ['CUSTOMER PORTAL', 'Monitor live delivery milestones, print waybills, or book a new pickup.'],
-        new: ['BOOKING DESK', 'Enter recipient details, select a delivery area, and get an instant COD quote.'],
+        new: ['BOOKING DESK', 'Enter recipient details, select a delivery zone, and get an instant COD quote.'],
         updates: ['NOTIFICATIONS & SUPPORT', 'Follow shipment alerts and contact our operations team about an order.'],
         profile: ['ACCOUNT SETTINGS', 'Keep your contact details and default pickup information up to date.']
       }[name];
@@ -414,7 +416,14 @@
         profile: 'My Profile'
       }[name];
       $('customerPageEyebrow').textContent = copy[0];
+      $('customerPageTitle').textContent = {
+        list: 'Track & manage your deliveries',
+        new: 'Create a new shipment',
+        updates: 'Updates & Help Center',
+        profile: 'My Profile & Security'
+      }[name];
       $('customerPageDescription').textContent = copy[1];
+      document.querySelector('.customer-page-heading').hidden = false;
       $('bookNewShipment').hidden = name === 'new';
 
       // Kapag binuksan ang "Updates & help", kunin ulit ang data
@@ -431,6 +440,41 @@
       if (!chip) return;
       customerShipmentFilter = chip.dataset.filter;
       renderCustomerShipmentRows();
+    });
+    document.querySelectorAll('[data-sort]').forEach(button => {
+      button.addEventListener('click', () => {
+        const key = button.dataset.sort;
+        if (customerShipmentSort === key) {
+          customerShipmentSortDirection = customerShipmentSortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+          customerShipmentSort = key;
+          customerShipmentSortDirection = 'asc';
+        }
+        document.querySelectorAll('[data-sort] span').forEach(icon => icon.textContent = '↕');
+        button.querySelector('span').textContent = customerShipmentSortDirection === 'asc' ? '↑' : '↓';
+        renderCustomerShipmentRows();
+      });
+    });
+    $('exportShipments').addEventListener('click', () => {
+      const rows = filteredCustomerShipments();
+      const csvCell = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+      const csvRows = [
+        ['Tracking no.', 'Recipient', 'Status', 'Total fee', 'Booked'],
+        ...rows.map(shipment => [
+          shipment.tracking_no,
+          shipment.recipient_name,
+          label(shipment.status),
+          shipment.payments?.[0]?.amount ?? '',
+          formatCustomerBookedDate(shipment.created_at).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+        ])
+      ];
+      const csv = csvRows.map(row => row.map(csvCell).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'my-shipments.csv';
+      link.click();
+      URL.revokeObjectURL(url);
     });
     $('refreshShipments').addEventListener('click', loadShipments);
 
@@ -454,6 +498,8 @@
       select.innerHTML = '<option value="">Select delivery area</option>' + zones
         .map(z => `<option value="${esc(z.zone_id)}">${esc(z.name)} — ${peso(z.fee)}</option>`)
         .join('');
+
+      select.value = '';
     }
 
 
@@ -554,10 +600,26 @@
       const selected = CUSTOMER_SHIPMENT_FILTERS.find(([key]) => key === customerShipmentFilter);
       const statuses = selected?.[2];
       const search = $('shipmentSearch').value.trim().toLowerCase();
-      return customerShipments.filter(shipment => {
+      const filtered = customerShipments.filter(shipment => {
         if (statuses && !statuses.includes(shipment.status)) return false;
         const text = `${shipment.tracking_no} ${shipment.recipient_name} ${shipment.status} ${shipment.delivery_zone || ''}`.toLowerCase();
         return text.includes(search);
+      });
+
+      return filtered.sort((left, right) => {
+        let leftValue = left[customerShipmentSort];
+        let rightValue = right[customerShipmentSort];
+        if (customerShipmentSort === 'total_fee') {
+          leftValue = Number(left.payments?.[0]?.amount || 0);
+          rightValue = Number(right.payments?.[0]?.amount || 0);
+        }
+        if (typeof leftValue === 'string') {
+          leftValue = leftValue.toLowerCase();
+          rightValue = String(rightValue || '').toLowerCase();
+        }
+        if (leftValue === rightValue) return 0;
+        const comparison = leftValue > rightValue ? 1 : -1;
+        return customerShipmentSortDirection === 'asc' ? comparison : -comparison;
       });
     }
 
@@ -882,7 +944,6 @@
         const total = Number(f.total) + Number(zone.fee);
         lines += feeLine(`Delivery fee <small>(${esc(zone.name)})</small>`, zone.fee);
         lines += feeLine('Total fee', total, true);
-        $('feeNote').textContent = `${rounding}Pay ${peso(total)} in cash to the rider when your package is delivered.`;
       } else {
         lines += feeLine('Shipping subtotal', f.total, true);
         $('feeNote').textContent = `${rounding}Select a delivery area to add the delivery fee and see your total.`;
@@ -925,6 +986,9 @@
         return showMsg(msg, 'Weight must be between 0.1 and 100 kg.', 'error');
       }
 
+      const confirmed = window.confirm(`Confirm booking this shipment for ${v('recipient_name')}?`);
+      if (!confirmed) return;
+
       // Itabi ang laman ng form para sa detalyeng ipapakita pagkatapos
       const booking = {
         recipient_name: v('recipient_name'),
@@ -963,8 +1027,8 @@
       showMsg(msg, '', '');
       showBookingResult({ ...booking, shipment_id: ship.shipment_id, tracking_no: ship.tracking_no, shipping_fee: ship.shipping_fee, delivery_fee: ship.delivery_fee, total_fee: ship.total_fee });
       e.target.reset();
-      $('pkg_qty').value = 1;
-      updateFeePreview();
+      $('delivery_zone').value = '';
+      clearFeePreview('');
       loadShipments();
     });
 

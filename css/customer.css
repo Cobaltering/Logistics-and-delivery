@@ -3,6 +3,16 @@
   background: #f4f7fb;
 }
 
+@keyframes customer-tab-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes customer-card-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .customer-topnav {
   position: sticky;
   top: 0;
@@ -71,7 +81,16 @@
 }
 
 .customer-tabs::-webkit-scrollbar { display: none; }
-.customer-tabs button { flex: 0 0 auto; padding: .45rem .7rem; font-size: .82rem; }
+.customer-tabs button {
+  flex: 0 0 auto;
+  padding: .45rem .7rem;
+  font-size: .82rem;
+  transition: color .16s ease, background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.customer-tabs button:hover { transform: translateY(-1px); }
+.customer-tabs button[aria-selected="true"] { transition-duration: .2s; }
+.customer-tabs button:focus:not(:focus-visible) { outline: none; }
+.customer-tabs button:focus-visible { outline: 3px solid #2563eb; outline-offset: -3px; }
 
 .customer-notice-count {
   display: inline-grid;
@@ -98,8 +117,37 @@
 
 .customer-account > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .customer-account .btn { border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; }
-.customer-dashboard main { padding-top: 1.25rem; }
-.customer-page-heading h1 { margin: 0 0 .35rem; font-size: clamp(1.7rem, 3vw, 2.3rem); }
+.customer-dashboard main { max-width: 1240px; padding-top: 1.25rem; }
+.customer-dashboard main > section:not([hidden]) { animation: customer-tab-enter .22s ease-out both; }
+.customer-dashboard .btn,
+.customer-dashboard input,
+.customer-dashboard select,
+.customer-dashboard textarea,
+.customer-dashboard .panel,
+.customer-dashboard .fin-stat,
+.customer-dashboard .chip {
+  transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease, transform .16s ease, opacity .16s ease;
+}
+.customer-dashboard .panel:hover,
+.customer-dashboard .fin-stat:hover {
+  box-shadow: 0 8px 22px rgba(16, 40, 61, .08);
+}
+.customer-dashboard .fin-stat { animation: customer-card-enter .24s ease-out both; }
+.customer-dashboard .fin-stat:nth-child(2) { animation-delay: .04s; }
+.customer-dashboard .fin-stat:nth-child(3) { animation-delay: .08s; }
+.customer-dashboard .fin-stat:nth-child(4) { animation-delay: .12s; }
+.customer-page-heading {
+  align-items: center;
+  margin-bottom: 1.25rem;
+  padding: 1.25rem 1.35rem;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(110deg, #0b1a2e 0%, #0e2a43 58%, #0f4c64 100%);
+  box-shadow: 0 6px 20px rgba(11, 26, 46, .14);
+}
+.customer-page-heading .eyebrow { margin: 0 0 .35rem; color: #35d6e6; }
+.customer-page-heading h1 { margin: 0 0 .35rem; color: #fff; font-size: clamp(1.7rem, 3vw, 2.3rem); }
+.customer-page-heading .muted { color: #d5e2ec; }
 .customer-page-heading .btn { flex: 0 0 auto; background: #0a86a3; color: #fff; }
 
 .customer-latest-card {
@@ -138,6 +186,21 @@
 .customer-shipment-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; margin: 1rem 0 .7rem; }
 .customer-shipment-tools .search-field input { width: 100%; }
 .customer-shipment-list .chips { margin: .4rem 0 1rem; }
+.customer-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-transform: inherit;
+  white-space: nowrap;
+}
+.customer-sort span { color: #8795a1; font-size: .7rem; }
 .customer-shipment-list .table-wrap {
   overflow-x: hidden;
   border: 1px solid #e3e9ef;
@@ -218,18 +281,18 @@
 .customer-profile-summary-body span { display: block; color: #5b6b7b; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .customer-profile-summary-body strong { display: block; margin-top: .3rem; overflow-wrap: anywhere; }
 
-.customer-booking-layout { display: block; }
+.customer-booking-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .65fr); align-items: start; gap: 1rem; }
 .customer-booking-layout > .panel { min-width: 0; margin: 0 !important; }
-.customer-fee-panel { position: sticky; top: 5rem; padding: 1.25rem; border-radius: 12px; color: #fff; background: #10283d; }
+.customer-booking-panel { border-radius: 10px; }
+.customer-fee-panel { position: sticky; top: 5rem; min-height: 31rem; padding: 1.25rem; border-radius: 12px; color: #fff; background: #10283d; }
 .customer-fee-panel h2,
 .customer-fee-panel h3 { margin-top: 0; color: #fff; }
 .customer-fee-panel .muted { color: #c5d3df; }
 .customer-fee-panel .fee-box { margin-top: 1rem; padding: .9rem; border-left: 3px solid #35d6e6; border-radius: 8px; background: rgba(255,255,255,.08); }
 .customer-fee-panel .fee-lines li { border-color: rgba(255,255,255,.16); }
 .customer-fee-panel .fee-lines li.fee-total { color: #35d6e6; font-size: 1.35rem; }
-.customer-booking-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .8fr); align-items: start; gap: 1rem; }
-.customer-booking-fields { display: grid; grid-column: 1; gap: .85rem; min-width: 0; }
-.customer-booking-form .customer-fee-panel { grid-column: 2; grid-row: 1 / span 2; }
+.customer-booking-form { display: grid; grid-template-columns: 1fr; align-items: start; gap: 1rem; }
+.customer-booking-fields { display: grid; gap: .85rem; min-width: 0; }
 .customer-booking-submit { grid-column: 1; }
 .customer-form-section { padding-bottom: .9rem; border-bottom: 1px solid #e3e9ef; }
 .customer-form-section h3 { margin: 0 0 .75rem; }
@@ -250,6 +313,19 @@
   .customer-fee-panel { position: static; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .customer-dashboard main > section:not([hidden]),
+  .customer-dashboard .fin-stat { animation: none; }
+  .customer-dashboard .btn,
+  .customer-dashboard input,
+  .customer-dashboard select,
+  .customer-dashboard textarea,
+  .customer-dashboard .panel,
+  .customer-dashboard .fin-stat,
+  .customer-dashboard .chip,
+  .customer-tabs button { transition: none; }
+}
+
 @media (max-width: 560px) {
   .customer-account > span { max-width: 12ch; }
   .customer-page-heading { align-items: stretch; flex-direction: column; }
@@ -257,4 +333,7 @@
   .customer-latest-data { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .customer-shipment-tools { grid-template-columns: minmax(0, 1fr) auto; }
   .customer-shipment-tools .search-field { grid-column: 1 / -1; }
+  .customer-shipment-list { overflow: hidden; }
+  .customer-shipment-list .table-wrap { overflow-x: auto; }
+  .customer-shipment-list .table-wrap table { min-width: 680px; }
 }

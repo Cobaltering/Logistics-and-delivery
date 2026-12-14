@@ -476,7 +476,7 @@ function renderShipments() {
     }
 
     // Dispatcher: mag-assign ng rider
-    if (STAFF_ROLE === 'Dispatcher' && open) {
+    if (STAFF_ROLE === 'Dispatcher' && open && shipment.status !== 'Out for Delivery') {
       const hasRider = Boolean(staffAssignments[shipment.shipment_id]);
       buttons += `<button class="btn small" data-action="assign" data-id="${id}">${hasRider ? 'Reassign rider' : 'Assign rider'}</button>`;
     }
@@ -660,14 +660,12 @@ function populateAssignmentOptions() {
   const shipmentSelect = $('assignmentShipment');
   if (!shipmentSelect) return;
 
-  const keep = shipmentSelect.value;   // panatilihin ang napili
-
-  // Mga shipment na hindi pa tapos
-  shipmentSelect.innerHTML = staffShipments
-    .filter(s => !CLOSED_STATUSES.includes(s.status))
+  // Blank until the dispatcher explicitly chooses a shipment.
+  shipmentSelect.innerHTML = '<option value="">Select shipment</option>' + staffShipments
+    .filter(s => !CLOSED_STATUSES.includes(s.status) && s.status !== 'Out for Delivery')
     .map(s => `<option value="${esc(s.shipment_id)}">${esc(s.tracking_no)} — ${esc(s.recipient_name)} (${esc(s.status)})</option>`)
     .join('');
-  if (keep) shipmentSelect.value = keep;
+  shipmentSelect.value = '';
 
   fillRiderOptions();
   renderActiveAssignments();
@@ -691,10 +689,11 @@ function fillRiderOptions() {
 
   const load = id => staffActive.filter(a => a.rider_id === id).length;
 
-  select.innerHTML = [...staffRiders]
+  select.innerHTML = '<option value="">Select rider</option>' + [...staffRiders]
     .sort((a, b) => load(a.rider_id) - load(b.rider_id))
     .map(r => `<option value="${esc(r.rider_id)}">${esc(r.users?.full_name || 'Rider')} — ${esc(String(r.status).replace('_', ' '))} · ${load(r.rider_id)} active</option>`)
     .join('');
+  select.value = '';
 }
 
 // Table ng "Active assignments" sa ilalim ng form (sino ang may dala ng alin)
@@ -742,14 +741,26 @@ async function assignRider(event) {
 
   if (!shipmentId || !riderId) return showMsg(message, 'Choose a shipment and rider.', 'error');
 
+  const selectedShipment = staffShipments.find(item => item.shipment_id === shipmentId);
+  if (selectedShipment?.status === 'Out for Delivery') {
+    return showMsg(message, 'Out for Delivery shipments can no longer be reassigned.', 'error');
+  }
+
+  const selectedRider = staffRiders.find(rider => rider.rider_id === riderId);
+  const shipmentLabel = `${selectedShipment?.tracking_no || 'This shipment'} — ${selectedShipment?.recipient_name || 'Unknown recipient'}`;
+  const riderName = selectedRider?.users?.full_name || 'the selected rider';
+  if (!window.confirm(`Assign ${shipmentLabel} to ${riderName}?`)) return;
+
   button.disabled = true;
   const { error } = await sb.rpc('assign_shipment_rider_integrated', {
     p_shipment_id: shipmentId,
     p_rider_id: riderId
   });
-  button.disabled = false;
 
+  button.disabled = false;
   if (error) return showMsg(message, 'Could not assign rider: ' + error.message, 'error');
+
+  button.disabled = false;
   showMsg(message, 'Rider assigned successfully.', 'ok');
   await loadStaffData();
 }
@@ -1833,7 +1844,7 @@ function dispatcherOverview() {
         <div class="dispatch-shipment-heading"><strong>${esc(shipment.tracking_no)}</strong>${statusPill(shipment.status)}</div>
         <p>${esc(shipment.recipient_name)}${shipment.delivery_zone ? ` · ${esc(shipment.delivery_zone)}` : ''}</p>
         <div class="dispatch-shipment-action"><span>Rider: ${esc(staffAssignments[shipment.shipment_id] || 'Unassigned')}</span>
-          <button class="btn small" type="button" data-action="assign" data-id="${esc(shipment.shipment_id)}">Assign</button></div>
+          ${shipment.status !== 'Out for Delivery' ? `<button class="btn small" type="button" data-action="assign" data-id="${esc(shipment.shipment_id)}">Assign</button>` : ''}</div>
       </article>`).join('');
     return `<section class="dispatch-stage">
       <div class="dispatch-stage-heading"><h3>${esc(title)}</h3><span>${shipments.length}</span></div>
