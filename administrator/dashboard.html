@@ -60,6 +60,7 @@
         <button type="button" data-admin-section="warehousesSection">Warehouses &amp; Hubs</button>
         <button type="button" data-admin-section="deliveryAreasSection">Delivery Areas &amp; Fees</button>
         <button type="button" data-admin-section="auditSection">Audit Log</button>
+        <button type="button" data-admin-section="backupRecoverySection">Backup &amp; Recovery</button>
       </div>
     </nav>
 
@@ -302,6 +303,17 @@
 
       </div>
 
+      <section class="panel" id="backupRecoverySection" aria-labelledby="backupRecoveryTitle">
+        <h2 id="backupRecoveryTitle">Backup &amp; Recovery</h2>
+        <p class="muted">Download a consistent backup of the operational tables. Backup files may contain personal data and delivery proof links; store them securely.</p>
+        <p id="backupLastMade" class="muted" aria-live="polite">Checking the latest backup…</p>
+        <div class="backup-actions">
+          <button class="btn" id="downloadBackupBtn" type="button">Download backup</button>
+        </div>
+        <p id="backupStatus" class="msg" role="status" aria-live="polite" hidden></p>
+
+      </section>
+
     </section>
 
   </main>
@@ -322,6 +334,7 @@
   <script src="../js/dashboard-shell.js"></script>
   <script src="../js/staff.js"></script>
   <script src="../js/status-badges.js"></script>
+  <script src="../js/backup.js"></script>
 
 </body>
 </html>

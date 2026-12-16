@@ -87,7 +87,27 @@
 .admin-page #employeeAccountsSection,
 .admin-page #resetRequestsSection,
 .admin-page #warehousesSection,
-.admin-page #auditSection { scroll-margin-top: 1rem; }
+.admin-page #auditSection,
+.admin-page #backupRecoverySection { scroll-margin-top: 1rem; }
+
+.backup-warning {
+  margin: .9rem 0;
+  padding: .8rem 1rem;
+  border-left: 3px solid #d88a12;
+  border-radius: 6px;
+  background: #fff8e8;
+  color: #59420f;
+  line-height: 1.5;
+}
+
+.backup-actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+#backupRecoverySection hr { margin: 1.25rem 0; border: 0; border-top: 1px solid #e3e9ef; }
 
 .admin-page dialog.staff-confirm-dialog {
   width: min(440px, calc(100% - 2rem));
